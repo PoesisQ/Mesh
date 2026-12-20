@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Mesh · 网页交接",
+  "version": "3.9.7",
+  "description": "连接指定网页对话。从工作台核对模型、填入文件、确认发送和带回选区。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "cleanup.js"
+  },
+  "action": {
+    "default_title": "Mesh 网页交接",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

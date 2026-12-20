@@ -1,0 +1,12 @@
+.entry314{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 18px}
+.entry314 small{font-weight:500;color:var(--blue);font-size:.91em}
+#settings.new314{position:relative}
+#settings.new314::after{content:"";position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px var(--sheet);pointer-events:none}
+.upgrade314{display:grid;text-align:left;gap:12px;padding:10px 0;min-width:0}
+.upgrade314>h3{margin:0;line-height:1.4;font-size:1.4rem}
+.upgrade314>small{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.upgrade314 progress{width:100%;height:8px;accent-color:var(--blue);border:0;border-radius:6px;overflow:hidden}
+.upgrade314 [hidden]{display:none!important}
+.upgrade314 .actions314{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.upgrade314 .choice38{margin:10px 0 0;border-top:1px solid var(--line);padding:18px 0 0}
+.upgrade314 .dim{margin:0;line-height:1.65}

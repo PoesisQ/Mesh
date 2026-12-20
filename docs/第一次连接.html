@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="Mesh.ico"><title>Mesh · 连接设备</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f9fd;color:#1b2031;font:16px/1.8 "Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(20px,6vw,72px) 24px}header{display:flex;align-items:center;gap:12px;font-weight:650;font-size:20px}
+img{width:48px;height:48px;border-radius:16px}h1{font-size:clamp(28px,5vw,40px);margin:32px 0 20px;line-height:1.28}h2{margin:0 0 4px;font-size:20px}
+p{margin:4px 0;color:#4c566f}section{padding:22px 0;border-top:1px solid #dde2ed}code{font:15px/1.6 Consolas,monospace;overflow-wrap:anywhere;background:#e5ebfd;color:#263e9c;border-radius:6px;padding:3px 6px}footer{padding:20px 24px;background:#e6ebfe;border-radius:20px;color:#1e357a}
+
+:root{color-scheme:light dark;--bg:#f8f9fc;--fg:#1c2331;--dim:#59647b;--sheet:white;--ink:#324fc1;--press:#fff;--wave:#e1eaff}
+@media(prefers-color-scheme:dark){:root{--bg:#14151a;--fg:#eceff6;--dim:#b8bfd1;--sheet:#262934;--ink:#b4c5ff;--press:#132864;--wave:#31416d}}
+body{font-family:"Segoe UI Variable","Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:400;background:var(--bg);color:var(--fg)}
+h1,h2{font-weight:550;letter-spacing:-.02em;color:var(--fg)}
+p,small{color:var(--dim)}h1 span{color:var(--ink)}
+body button,body button:first-of-type,body .send{border-radius:24px;background:var(--ink);color:var(--press);font-weight:500;min-height:42px;transition:transform .15s ease-out}
+body button:active{transform:scale(.95)}
+body input,body textarea,body section{color:var(--fg);background:var(--sheet);border-radius:18px;border:none}
+body #clear{color:var(--ink)}
+body #state,body code,body footer{color:var(--fg);background:var(--wave);border-radius:18px}
+body small#state{display:block;background:none;color:var(--dim)}
+body img{border-radius:0!important}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main><header><img alt="" src="Mesh.ico">Mesh</header>
+<h1>从这台电脑开始</h1>
+<section><h2>打开原来的对话</h2><p>双击「Mesh」。首页点 Codex 或 Antigravity，也可以在「项目」里搜文件夹。点对话标题即可打开。顶部的模型名可以切换模型和思考强度。</p></section>
+<section><h2>连手机或另一台电脑</h2><p>点「设置 → 添加设备 → 安装安卓应用」。手机用系统相机扫码下载，装好后先按<a href="https://github.com/PoesisQ/Mesh/blob/main/cloud/README.md">异地连接指南</a>配置固定地址，在电脑点「显示连接码」或「手机扫码」，再用 Mesh 扫码。电脑可用邀请，或选「给另一台电脑准备文件」。核对设备后，在「设备」里选择要共享的对话和文件。</p></section>
+<section><h2>连接官网对话</h2><p>在电脑上登录 ChatGPT 或 Gemini。Chrome 打开 <code>chrome://extensions</code>，Edge 打开 <code>edge://extensions</code>。开启开发者模式，点「加载已解压的扩展」，选择 Mesh 文件夹里的 <code>web-control</code>。</p><p>回到要使用的网页对话，点浏览器右上角的拼图，打开「Mesh · 官网执行」，点「连接这段对话」。已经连好的对话可以直接用。</p></section>
+<section><h2>把结果送回来</h2><p>把工作台上的助手拖到 ChatGPT 或 Gemini，选好两段对话并连接。在「协作」里打开这条连接，选解释或来回评审，再发送。</p></section>
+<footer>要从外面操作，执行任务的电脑需要开机，Mesh 保持运行。用官网收发时，登录对应账号的浏览器也要开着。</footer>
+</main></body></html>

@@ -1,0 +1,13 @@
+<resources>
+ <style name="Kiwi" parent="android:style/Theme.Material.Light.NoActionBar">
+   <item name="android:windowBackground">@color/paper</item>
+   <item name="android:windowLightStatusBar">@bool/light</item>
+   <item name="android:windowLightNavigationBar">@bool/light</item>
+   <item name="android:navigationBarColor">@color/paper</item>
+   <item name="android:statusBarColor">@color/paper</item>
+   <item name="android:windowSplashScreenAnimatedIcon">@drawable/kiwi_splash</item>
+   <item name="android:windowSplashScreenBackground">@color/paper</item>
+   <item name="android:colorAccent">#324fc1</item>
+ </style>
+ <color name="paper">#f8f9fc</color><bool name="light">true</bool>
+</resources>

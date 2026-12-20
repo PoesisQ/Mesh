@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Mesh 文件预览</title>
+<body>
+<script>
+'use strict';
+// The frame stays opaque. Its private port can request only the entry's discovered assets.
+// No network proxy, desktop methods, filesystem paths, or website submission in this frame.
+async function load398(event){
+ if(window===parent||event.source!==parent||typeof event.data?.html!=='string'||event.ports.length!==1)return;
+ removeEventListener('message',load398);
+ const port=event.ports[0],{html,page,paths,anchor}=event.data;
+ if(!page){document.open();document.write(html);document.close();port.postMessage('shown');port.close();return}
+ const allowed=new Set(paths),waiting=new Map(),memo=new Map(),urls=[],orig=new WeakMap(),images=new WeakMap();
+ const ext=p=>p.split('.').pop().toLowerCase();
+ const file=(s,from=page)=>{
+   if(!s||typeof s!=='string'||/^(?:[a-z]+:|#|\/|\\)/i.test(s.trim()))return '';
+   try{
+     const a=from.split('/').slice(0,-1);
+     for(let k of decodeURIComponent(s.split(/[?#]/)[0]).replaceAll('\\','/').split('/')){
+       if(k==='..'){if(!a.length)return '';a.pop()}else if(k&&k!=='.')a.push(k)
+     }
+     const p=a.join('/');return allowed.has(p)?p:''
+   }catch{return ''}
+ };
+ let id=0;
+ const report=p=>port.postMessage({missing:p});
+ port.onmessage=({data:m})=>{
+    const pair=waiting.get(m.id);
+    if(pair){waiting.delete(m.id);if(m.error)pair.reject(Error(m.error));else pair.resolve(m.blob)}
+ };
+ function fetchFile(p,level='raw'){
+    if(!allowed.has(p))return Promise.reject(Error('REF_UNLISTED'));
+    const key=level+'/'+p;
+    if(!memo.has(key))memo.set(key,new Promise((resolve,reject)=>{
+      waiting.set(++id,{resolve,reject});
+      port.postMessage({path:p,id,level})
+    }).catch(e=>{memo.delete(key);report(p);throw e}));
+    return memo.get(key)
+ }
+ async function asset(p,level='raw'){
+    const b=await fetchFile(p,level);
+    const path=URL.createObjectURL(b);urls.push(path);return path
+ }
+ const dataURL=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+ async function css(s,from,seen=[]){
+   let out='',start=0;
+   for(const m of s.matchAll(/@import\s+(?:url\(\s*)?["']?([^'"\s;)]+)["']?\s*\)?\s*;|url\(\s*["']?([^"')\n]+)["']?\s*\)/gi)){
+     const p=file(m[1]||m[2],from);
+     if(!p)continue;
+     out+=s.slice(start,m.index);start=m.index+m[0].length;
+     try{
+       if(m[1]){
+          if(seen.length<12&&!seen.includes(p))out+=await css(await(await fetchFile(p)).text(),p,[...seen,p])
+       }else out+='url("'+await dataURL(await fetchFile(p))+'")'
+     }catch{report(p)}
+   }
+   return out+s.slice(start)
+ }
+ try{
+   const doc=new DOMParser().parseFromString(html,'text/html');
+   doc.querySelectorAll('base,meta[http-equiv],iframe,object,embed').forEach(n=>n.remove());
+   for(const n of doc.querySelectorAll('link[href],style,script[src],[style]')){
+     const p=file(n.getAttribute('href')||n.getAttribute('src'));
+     if(n.hasAttribute('style'))n.setAttribute('style',await css(n.getAttribute('style'),page));
+     if(n.tagName==='STYLE')n.textContent=await css(n.textContent,page);
+     if(!p)continue;
+     try{
+       if(n.tagName==='LINK'&&n.rel==='stylesheet'){
+         let s=doc.createElement('style');s.textContent=(await css(await(await fetchFile(p)).text(),p)).replace(/<\/style/gi,'<\\/style');n.replaceWith(s)
+       }else if(n.tagName==='SCRIPT'){
+         n.removeAttribute('src');n.removeAttribute('integrity');
+         n.textContent=(await(await fetchFile(p)).text()).replace(/<\/script/gi,'<\\/script')
+       }
+     }catch{report(p);n.remove()}
+   }
+   for(const n of doc.querySelectorAll('img,video,audio,source,track,svg image')){
+     for(const attr of ['src','poster','href','xlink:href','srcset']){
+        let raw=n.getAttribute(attr);if(!raw)continue;
+        if(attr==='srcset'){
+          const arr=raw.split(',').map(x=>x.trim().split(/\s+/)[0]).filter(x=>file(x));
+          if(!arr.length)continue;
+          n.removeAttribute(attr);raw=arr.at(-1)
+        }
+        const p=file(raw);if(!p)continue;
+        if(n.tagName==='IMG'){n.setAttribute('data-mesh-load',raw);n.removeAttribute('src')}
+        else if(n.parentNode.tagName==='PICTURE'&&n.tagName==='SOURCE'){n.remove()}
+        else if(['VIDEO','AUDIO','SOURCE'].includes(n.tagName)&&attr==='src'){
+           n.setAttribute('data-mesh-play',raw);n.removeAttribute(attr)
+        }else n.setAttribute(attr,await asset(p,attr==='poster'?'view':'raw'))
+     }
+   }
+   const source='<!doctype html>'+doc.documentElement.outerHTML;
+   document.open();
+   if(anchor)try{location.hash=anchor}catch{}
+   // A sandboxed page may change the slide in its own UI even if its history is opaque.
+   const replace=history.replaceState.bind(history);
+   history.replaceState=function(...a){try{return replace(...a)}catch(e){if(e.name!=='SecurityError')throw e}};
+   const descriptor=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+   const observer=new IntersectionObserver(entries=>{
+     for(const {target:n,isIntersecting} of entries)if(isIntersecting){
+       observer.unobserve(n);
+       const p=file(orig.get(n)),job=images.get(n);
+       if(!p||!job)continue;
+       const rect=n.getBoundingClientRect();
+       const level=(rect.width>0&&rect.width<=196&&rect.height<=196&&n.closest('button,li,a'))?'thumb':'view';
+       asset(p,level).then(url=>{if(images.get(n)===job)descriptor.set.call(n,url)}).catch(()=>{})
+     }
+   },{rootMargin:'64px'});
+   function mount(n,v){
+     if(!file(v))return false;
+     orig.set(n,v);images.set(n,{});observer.unobserve(n);
+     if(n.hasAttribute('src'))n.removeAttribute('src');
+     observer.observe(n);return true
+   }
+   Object.defineProperty(HTMLImageElement.prototype,'src',{
+     configurable:true,get(){return orig.get(this)||descriptor.get.call(this)},
+     set(v){if(!mount(this,v)){observer.unobserve(this);images.delete(this);orig.delete(this);descriptor.set.call(this,v)}}
+   });
+   function scan(n){
+     if(n instanceof HTMLImageElement){
+        const value=n.getAttribute('src')||n.getAttribute('data-mesh-load');
+        if(value&&file(value))mount(n,value)
+     }
+     if(n.matches('video,audio')&&!n.dataset.meshWatch){
+       n.dataset.meshWatch='1';
+       const parts=[n,...n.querySelectorAll('source')].filter(x=>file(x.dataset.meshPlay));
+       if(parts.length){
+         const play=async()=>{n.removeEventListener('click',play);try{for(const el of parts)el.src=await asset(file(el.dataset.meshPlay));n.load();await n.play()}catch{}};
+         n.addEventListener('click',play)
+       }
+     }
+   }
+   const inspect=new MutationObserver(list=>{
+     for(const m of list){
+       if(m.type==='attributes')scan(m.target);
+       for(const n of m.addedNodes)if(n.nodeType===1){scan(n);n.querySelectorAll('img,video,audio').forEach(scan)}
+     }
+   });
+   function keepCounter(n){
+     if(n.children.length===0&&/^\s*\d{1,5}\s*\/\s*\d{1,5}\s*$/.test(n.textContent)&&n.offsetHeight>0)n.style.whiteSpace='nowrap'
+   }
+   inspect.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+   addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&(orig.has(e.target)||file(e.target.getAttribute('src'))))e.stopImmediatePropagation()},true);
+   const visit=s=>{
+      const p=file(s);
+      if(p)port.postMessage({open:p,anchor:(s.split('#')[1]||'').slice(0,120)});
+      else report('无法打开页外链接')
+   };
+   addEventListener('click',e=>{
+      const a=e.target.closest?.('a');if(!a)return;
+      const href=a.getAttribute('href')||a.getAttribute('xlink:href');
+      if(!href||href.startsWith('#'))return;
+      e.preventDefault();visit(href)
+   },true);
+   window.open=s=>{visit(String(s).replace(location.origin+'/',''));return null};
+   const nativeFetch=window.fetch.bind(window);
+   window.fetch=async(raw,options)=>{
+      const path=file(raw);
+      if(path&&(!options?.method||options.method.toUpperCase()==='GET'))return new Response(await fetchFile(path));
+      return nativeFetch(raw,options)
+   };
+   addEventListener('pagehide',()=>{observer.disconnect();inspect.disconnect();port.close();urls.forEach(u=>URL.revokeObjectURL(u))},{once:true});
+   document.write(source);document.close();
+   document.querySelectorAll('span,output,b,small,em').forEach(keepCounter);
+   port.postMessage('shown')
+ }catch(e){port.postMessage({failed:String(e.message).slice(0,120)})}
+}
+addEventListener('message',load398);
+</script>
+</body>
+</html>

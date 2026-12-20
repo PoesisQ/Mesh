@@ -1,0 +1,6 @@
+aiohttp==3.14.5
+cryptography>=46,<52
+segno==1.6.6
+wsproto==1.2.0
+h11==0.16.0
+Pillow==13.0.0

@@ -1,0 +1,40 @@
+.shelf311,.reader311{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%}
+.shelf311 .site311[aria-pressed=true]{background:var(--blue,#3451c0);color:white}
+.shelf311 [hidden],.reader311 [hidden]{display:none!important}
+.turn311{padding:18px 2px;color:inherit;overflow-wrap:anywhere}
+.turn311+.turn311{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.turn311>b{display:block;font-size:13px;font-weight:600;margin-bottom:10px;opacity:.8}
+.turn311.user .plain311{padding:14px 18px;background:color-mix(in srgb,#839bff 13%,transparent);border-radius:20px}
+.plain311,.reader311 .sheet311{white-space:pre-wrap;line-height:1.76;overflow-wrap:anywhere;margin:0;min-width:0;max-width:100%}
+.reader311 .sheet311,.reader311>pre{overflow:auto;max-height:min(64dvh,840px);overscroll-behavior:contain}
+.reader311 .sheet311 .plain311{margin:0 0 .86em}
+.reader311 .sheet311 td{padding:7px 11px;min-width:4em;max-width:26em;border:1px solid color-mix(in srgb,currentColor 12%,transparent);word-break:normal;vertical-align:top}
+.reader311 .sheet311 table{border-collapse:collapse;width:max-content;max-width:none}
+.reader311 .sheet311 .scroll39{max-width:100%;overflow:auto}
+.reader311 .entry311{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:18px;padding:13px 4px;border-radius:4px;background:none;white-space:normal;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.entry311 span{overflow-wrap:anywhere;min-width:0}.entry311 small{opacity:.7;flex:none}
+.reader311 .dim:empty{display:none}
+.reader311 .pdfbar311{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:14px}
+.pdfbar311 span{white-space:nowrap;display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.reader311 .pdfbar311 input{min-width:0;width:3.2em;text-align:center;padding:4px;min-height:38px;font:inherit}
+.reader311 .pdfbar311 button{min-width:37px;padding:7px 11px;font-size:14px;min-height:39px}
+.reader311 .pages311{width:100%;max-width:100%;min-height:80px;max-height:65dvh;overflow:auto;overscroll-behavior:contain;border-radius:8px;outline:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.reader311 .pages311 canvas{display:block;height:auto;max-width:none;background:white}
+@media(max-width:450px){.reader311 .pdfbar311{gap:4px}.reader311 .pdfbar311 button{font-size:13px;padding:8px}.reader311 .pdfbar311 input{width:2.6em}}
+
+.mathBlock3111,.mathInline3111{max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;letter-spacing:normal;line-height:normal;white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:normal}
+.mathBlock3111{display:block;margin:.86em 0;padding:.28em .08em .38em}
+.mathBlock3111>.katex-display{display:block;width:max-content;min-width:100%;margin:0;padding:.15em .12em;box-sizing:border-box}
+.mathBlock3111 .katex-display>.katex{text-align:center}
+.mathInline3111{display:inline-block;vertical-align:middle;padding:.09em .07em .14em}
+.mathBlock3111 .katex,.mathInline3111 .katex{font-size:1.08em}
+.mathBlock3111 .katex span,.mathInline3111 .katex span{overflow-wrap:normal;word-break:normal}
+.mathSource3111{font: .92em/1.6 ui-monospace,monospace;white-space:pre;user-select:text}
+.turn311 .promptMath3111{padding:12px 18px;background:color-mix(in srgb,#839bff 13%,transparent);border-radius:20px}
+.promptMath3111 p:first-child{margin-top:0}.promptMath3111 p:last-child{margin-bottom:0}
+.prose39 :is(td,th) .mathBlock3111{margin:0}
+.prose39 td:has(.mathInline3111){min-width:6em}
+.prose39 .katex svg{max-width:none}
+@media(max-width:500px){.mathBlock3111 .katex{font-size:1.04em}}
+/* Constrain the flex child. Auto side margins otherwise adopt the widest equation. */
+#inside .webChat3102{width:100%;max-width:min(780px,100%);min-width:0}

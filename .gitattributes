@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.ico binary
+*.mp4 binary
+*.woff2 binary
+src/mesh-release.pub -text
+src/web/worker311.js linguist-vendored
+src/web/pdf311.js linguist-vendored
+src/web/assets311.txt linguist-vendored
+src/web/katex3111.* linguist-vendored
+src/web/markdown39.* linguist-vendored
+src/web/highlight3151.* linguist-vendored

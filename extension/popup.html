@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-Hans"><meta charset=utf-8><title>Mesh 网页交接</title>
+<style>
+body{background:#f6f7f1;color:#1a3229;font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;margin:0;padding:20px;width:330px;overflow-wrap:anywhere}
+*{box-sizing:border-box}h1{font-size:21px;margin:0 0 14px}h1 span{color:#0b6552}main{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}p{margin:0;color:#4c6056;font-size:13px}
+button,textarea,input{font:inherit;max-width:100%;border:none;padding:11px 12px;border-radius:13px;color:inherit;background:#e3eade}
+button{cursor:pointer}button:first-of-type,.send{background:#18392b;color:#fcfff5}button:disabled{opacity:.55}textarea{resize:vertical;background:white;border:1px solid #dbe6da;min-height:105px}#state{color:#0a6136;background:#dff4bd;padding:10px;border-radius:12px;margin-top:10px}#state:empty{display:none}#clear{margin-top:13px;font-size:13px;padding:6px;background:none;color:#6b4738}
+.line{display:flex;gap:5px}.line button{flex:1;padding:10px 3px;font-size:14px}body{width:370px}main input[type=file]{font-size:13px}h1{letter-spacing:-.02em}main textarea{min-height:125px;line-height:1.55}.send{background:#185241}
+
+:root{color-scheme:light dark;--bg:#f8f9fc;--fg:#1c2331;--dim:#59647b;--sheet:white;--ink:#324fc1;--press:#fff;--wave:#e1eaff}
+@media(prefers-color-scheme:dark){:root{--bg:#14151a;--fg:#eceff6;--dim:#b8bfd1;--sheet:#262934;--ink:#b4c5ff;--press:#132864;--wave:#31416d}}
+body{font-family:"Segoe UI Variable","Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:400;background:var(--bg);color:var(--fg)}
+h1,h2{font-weight:550;letter-spacing:-.02em;color:var(--fg)}
+p,small{color:var(--dim)}h1 span{color:var(--ink)}
+body button,body button:first-of-type,body .send{border-radius:24px;background:var(--ink);color:var(--press);font-weight:500;min-height:42px;transition:transform .15s ease-out}
+body button:active{transform:scale(.95)}
+body input,body textarea,body section{color:var(--fg);background:var(--sheet);border-radius:18px;border:none}
+body #clear{color:var(--ink)}
+body #state,body code,body footer{color:var(--fg);background:var(--wave);border-radius:18px}
+body small#state{display:block;background:none;color:var(--dim)}
+body img{border-radius:0!important}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<h1><span>Mesh</span>　网页交接</h1><main></main><section id="state" role="status"></section><button id="clear">清空暂存</button>
+<script src="vault.js"></script><script src="bridge.js"></script><script src="courier32.js"></script><script src="site32.js"></script><script src="popup.js"></script></html>
