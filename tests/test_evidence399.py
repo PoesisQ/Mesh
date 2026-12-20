@@ -9,6 +9,10 @@ from native import Problem
 import webjobs,review397 as rv,evidence399 as ev
 from automation34 import Automation
 
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class Files(unittest.TestCase):
  def setUp(self):
   tmp=tempfile.TemporaryDirectory(dir='.runtime',ignore_cleanup_errors=True)

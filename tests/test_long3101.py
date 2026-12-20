@@ -14,6 +14,10 @@ import test_queue393 as proto
 from native import Problem
 
 
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class LongQueue(unittest.TestCase):
     def run_queue(self, rpc, cb):
         cancel=threading.Event()

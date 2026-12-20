@@ -19,6 +19,10 @@ def life(phase,tid='turn-a'):
     return (json.dumps({'type':'event_msg','payload':{'type':phase,'turn_id':tid}})+'\n').encode()
 
 
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class Marker(unittest.TestCase):
     def test_long_turn(self):
         with tempfile.TemporaryDirectory(dir='.runtime') as root:

@@ -8,6 +8,10 @@ from webjobs import Jobs
 from webread311 import ident
 from wire import uid,now
 from webhistory3102 import describe
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class OfficialTargets(unittest.TestCase):
  def setUp(self):
   folder=tempfile.TemporaryDirectory(dir='.runtime',ignore_cleanup_errors=True);self.addCleanup(folder.cleanup)

@@ -7,6 +7,10 @@ from automation34 import Automation
 from webjobs import Jobs
 from native import Problem
 from wire import uid
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class RouteTests(unittest.TestCase):
  def setUp(self):
   folder=tempfile.TemporaryDirectory(dir='.runtime',ignore_cleanup_errors=True)

@@ -8,6 +8,10 @@ from native import Problem
 from wire import uid
 import review397 as rv
 
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class Chain(unittest.TestCase):
  def setUp(self):
   folder=tempfile.TemporaryDirectory(dir='.runtime',ignore_cleanup_errors=True)

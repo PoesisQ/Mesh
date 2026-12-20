@@ -6,6 +6,10 @@ from native import Problem
 from automation34 import Automation
 from webjobs import Jobs
 from wire import uid,now
+def setUpModule():
+    Path(".runtime").mkdir(exist_ok=True)
+
+
 class Queue315(unittest.TestCase):
  def setUp(self):
   folder=tempfile.TemporaryDirectory(dir='.runtime',ignore_cleanup_errors=True)
