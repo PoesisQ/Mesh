@@ -15,7 +15,7 @@
 
 | 位置 | 用途 |
 | --- | --- |
-| `%LOCALAPPDATA%\FAM\Mesh-3.15.4` | 当前版本应用、帮助、扩展目录、程序副本 |
+| `%LOCALAPPDATA%\FAM\Mesh-3.16.0` | 当前版本应用、帮助、扩展目录、程序副本 |
 | `%LOCALAPPDATA%\FAM\Mesh` | 当前 Windows 用户的持久数据。多次应用升级共用它 |
 | `%LOCALAPPDATA%\FAM\kiwi-native.json` 和当前用户的 Chrome / Edge NativeMessagingHosts 登记 | 让已授权的 Mesh 扩展能找到本机核心。浏览器是否加载扩展由用户另行决定 |
 | `%USERPROFILE%\.codex\hooks.json` 或 `CODEX_HOME` 下的同名文件，以及 `%USERPROFILE%\.gemini\config\hooks.json` | 自动接入启用并发现对应助手时，用于登记运行通知。具体以助手支持情况及信任设置为准 |

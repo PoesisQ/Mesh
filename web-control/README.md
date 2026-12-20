@@ -1,6 +1,6 @@
 # Mesh · 官网执行
 
-这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.15.2**，与 Mesh 3.15.4 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
+这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.15.2**，与 Mesh 3.16.0 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
 
 ## 接入一段对话
 

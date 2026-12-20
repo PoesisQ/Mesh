@@ -340,21 +340,34 @@ async function apk39(source='public'){
    d.append(dim('用手机系统相机扫码，打开下载的 APK。系统询问安装来源时，确认是 Mesh 再允许。'),code,btn('复制下载链接',async()=>{await navigator.clipboard.writeText(a.url);tip('已复制')},'link'),
     dim(relay?'需要服务已部署对应版本。此链接只供你的网格使用。':'从 GitHub 下载最新稳定版。安装后还需要单独配对。'));
    if(state.live&&state.kind!=='folder')d.append(btn('显示连接码',()=>invite('phone'),'primary'));
-   else d.append(btn('设置手机连接',()=>setupRoom('web'),'primary'));
+   else d.append(btn('设置手机连接',()=>connect316('phone'),'primary'));
    if(!state.pin&&(state.kind==='web'||state.kind==='join'))d.append(btn(relay?'从 GitHub 下载':'从自建服务下载',()=>apk39(relay?'public':'relay'),'link'))
  })
+}
+async function connect316(kind){
+ if(state.live)return invite(kind);
+ if(state.kind&&!state.managed316)return setupRoom('web');
+ const box=div(dim('正在准备这台电脑的专属连接…'));
+ panel('添加设备',d=>d.append(box));
+ try{
+   await api({op:'managed316',name:state.name||'我的电脑'});await update(true);
+   if(box.isConnected)await invite(kind)
+ }catch(e){
+   if(box.isConnected)box.replaceChildren(dim(message(e)),btn('重试',()=>connect316(kind),'primary'),btn('其他连接方式',setupRoom,'link'))
+ }
 }
 function connection38(){
  if(window.kiwiAndroid39)return panel('连接电脑',d=>d.append(...window.kiwiAndroid39.buttons(),btn('刷新连接',()=>location.reload(),'link')));
  if(state.pocket)return panel('添加设备',d=>d.append(dim('在电脑上打开 Mesh，点「添加设备」，再用手机扫码。'),btn('刷新连接',()=>location.reload(),'primary')));
  panel('添加设备',d=>{
-    let byPhone=btn('手机扫码',()=>state.live?invite('phone'):setupRoom('web'),'primary');
-    let byComputer=btn('连接另一台电脑',()=>state.live?invite('computer'):setupRoom('web'));
+    let byPhone=btn('手机扫码',()=>connect316('phone'),'primary');
+    let byComputer=btn('连接另一台电脑',()=>connect316('computer'));
     if(state.live&&state.kind==='folder')d.append(btn('邀请电脑',()=>invite('computer'),'primary'));else if(state.live)d.append(el('div','group38',byPhone,...(state.kind==='local'?[]:[byComputer])));
-    else d.append(dim('先连接到固定地址，手机和电脑就能从外面访问。'),btn('设置连接',()=>setupRoom('web'),'primary'));
+    else if(!state.kind||state.managed316)d.append(dim(state.managed316?message(state.fault||'WAIT_LINK'):'选一台设备，Mesh 会为你建立私人网格。'),el('div','group38',byPhone,byComputer));
+    else d.append(dim('原连接暂时离线。'),btn('重试连接',()=>act({op:'retry'},'正在重连'),'primary'));
     d.append(btn('安装安卓应用',()=>apk39()));
     if(state.live&&!state.pin&&(state.kind==='web'||state.kind==='join'))d.append(btn('给另一台电脑准备文件',prepare38));
-    if(!state.kind)d.append(btn('我有邀请',()=>setupRoom('join')));
+    if(!state.kind||state.managed316&&state.fault==='PAIR_REMOVED')d.append(btn('我有邀请',()=>setupRoom('join')));
     d.append(btn(state.kind?'更换连接方式':'其他连接方式',setupRoom,'link'));pairRows38(d)
  })
 }
@@ -408,9 +421,9 @@ function preferences38(d){
    for(let [k,x]of Object.entries(state.me.errors))more.append(dim(label[k]+' · '+message(x)));
    d.append(more);login33(d)
  }
- if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.15.4'));
+ if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.16.0'));
  if(state.kind)d.append(btn('退出并忘记网格',()=>ask('忘记这个网格','将清除本机的配对和授权。','退出网格',()=>act({op:'leave'},'已退出')),'danger'));
- if(privateLocal())d.append(bar(el('small','','Mesh 3.15.4 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
+ if(privateLocal())d.append(bar(el('small','','Mesh 3.16.0 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
     blocked=true;try{await api({op:'exit'})}catch{}close();main.replaceChildren(empty('已退出。双击 Mesh 可重新打开。'));document.querySelector('header').hidden=true;app38?.postMessage?.('close')
  }),'link')))
 }

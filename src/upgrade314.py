@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from native import check
 
-VERSION='3.15.4'
+VERSION='3.16.0'
 INTERVAL=6*3600
 CHUNK=20*1024**2
 def version(s):

@@ -1,14 +1,16 @@
 # 验证记录与复验方法
 
-## 3.15.4 的覆盖范围
+## 3.16.0 的覆盖范围
 
 | 检查 | 本次得到的结果 | 证据的范围 |
 | --- | --- | --- |
-| Python 回归 | 150 项通过 | 对话目标、状态恢复、回执、原生问答、材料、文件引用、网页、DSH、更新验证等 |
+| Python 回归 | 155 项通过 | 对话目标、状态恢复、回执、原生问答、材料、文件引用、网页、DSH、更新验证等 |
 | 扩展与网页 | 后台 13 项，两个网站的本地页面样本通过 | 受控页面样本，未往真实账号提交材料 |
 | Windows | 安装器自检通过。隔离安装、重复安装、入口、卸载与保留改动均通过 | 使用真实安装代码和测试用的独立路径、快捷方式与登记项，未替换日常工作台 |
 | 工作台 | 已编译核心配合 Edge，鼠标与触控拖动共 160 次通过 | 6 种宽度，覆盖刷新、长按、重新排版、移出返回、取消、多指与捕获丢失。另测连接双向选择、材料和代码着色 |
-| Android | APK 的 v2 和 v3 签名校验通过。Android 16 模拟器安装、配对、三次拖动和轻点通过 | 连接独立 Windows 核心，使用本机映射。没有把模拟器记成实体手机或蜂窝网络 |
+| Android | APK 的 v2 和 v3 签名校验通过。Android 16 模拟器安装、读二维码、双向核对短码、重启应用前后两次消息回执通过 | 使用发布版 APK 和 Windows 核心走公共服务，系统相册读取二维码。未用真实摄像头或运营商网络 |
+| 公共转发 | 两套独立配置、两份移动端浏览器存储、再接一份 Windows 配置。实际传输 300,023 字节并核对 SHA-256，手机回信、刷新重连、撤销连接通过 | 公网部署，同一物理主机的独立进程，未迁移日常工作台。第二个网格无第一组的文件或消息 |
+| 身份与隔离 | 同一设备公钥分别连接两组，另一组拒绝兑换。已用邀请再次兑换失败，未使用的码等待 5 分钟后由服务器拒绝 | 另在本地 workerd 验证身份不符、并发抢同一邀请、未确认成员范围、一个网格达到预算时另一组仍可发邀请、移除与重新接入 |
 | 下载码 | 文档图片、安装器绘制、未配对工作台响应、工作台实际界面四处都能解码 | ZXing 实际解码，和程序中的公共 GitHub APK 地址对比 |
 | 异地服务包 | 解压版 56 份客户端与更新资源预检通过。真实本地 Worker、Durable Object、双向密文收发和下载范围通过 | 测试使用临时随机房间，未更换个人线上服务。额外检查错误房间、静态文件、APK、Windows 分块与摘要 |
 
@@ -20,7 +22,7 @@
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.15.4/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.16.0/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
@@ -34,7 +36,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.15.4.exe $bin
+& $py -B tests/download.py dist/Mesh-3.16.0.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -45,11 +47,31 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.15.4.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.16.0.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
 ```
+
+## 只用全新配置测公共服务
+
+日常提交先做离线回归。安装本机 Wrangler 工具后，先执行 `python tools/stage_managed.py`，执行 `node tests/managed316.mjs`。脚本用真实的本地 Worker、临时 Durable Object 存储和受控预算，结束后释放存储。
+
+下面几项会在正式服务创建少量临时网格、消耗公共配额，仅在发布验收时手动执行。用前面设置的 `$bin`、Python 环境和 JDK，第一项还要安装 Edge 和 ZXing。最后一项只在前述一次性模拟器中运行。脚本只传合成消息和测试文件，关闭进程后服务端仍保留新建网格的设备摘要。不要把日志、个人连接码或浏览器地址放进问题报告。
+
+```powershell
+$env:MESH_HOSTED_TEST = 'yes'
+try {
+  & $py -B tests/live316.py $bin
+  & $py -B tests/expiry316.py
+  $env:MESH_DISPOSABLE_AVD = 'yes'
+  & $py -B tests/avd316.py $bin
+} finally {
+  Remove-Item Env:MESH_HOSTED_TEST, Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue
+}
+```
+
+`expiry316.py` 等待真实的 5 分钟，再让服务器单独判断一张尚未使用的码是否过期。
 
 ## 改动后的最小复测
 

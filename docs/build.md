@@ -33,7 +33,7 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 ```powershell
 $env:MESH_BUILD_PY = $py
 .\build39.ps1
-$package = (Resolve-Path 'dist/Mesh-3.15.4.exe').Path
+$package = (Resolve-Path 'dist/Mesh-3.16.0.exe').Path
 $result = Start-Process -FilePath $package -ArgumentList '--check' -Wait -PassThru -WindowStyle Hidden
 if ($result.ExitCode -ne 0) { throw "Installer self-check failed" }
 .\tests\installer.ps1
@@ -50,7 +50,7 @@ $sdk = $env:ANDROID_SDK_ROOT
 if (-not $sdk) { throw 'Set ANDROID_SDK_ROOT to the Android SDK directory' }
 $sign = Join-Path $env:LOCALAPPDATA 'Mesh-Dev\Signing'
 .\android\build.ps1 -sdk $sdk -sign $sign
-& java -jar "$sdk/build-tools/36.0.0/lib/apksigner.jar" verify --verbose --print-certs dist/Mesh-3.15.4.apk
+& java -jar "$sdk/build-tools/36.0.0/lib/apksigner.jar" verify --verbose --print-certs dist/Mesh-3.16.0.apk
 ```
 
 首次开发构建会在指定的独立签名目录准备 `Kiwi.p12` 和 Windows 当前用户保护的 `Kiwi.dpapi`。保留自己的签名材料，永远不要放进仓库、网盘分享包或截图。开发签名和发布签名不同，不能直接覆盖已有正式安装。测试请使用独立模拟器。发布方还应保留应用 ID 与签名身份，递增 `versionCode`。
@@ -67,6 +67,17 @@ node tests/relay.mjs
 
 以上从源文件准备通用客户端，试打包，再在本机启动隔离的 Worker 与 Durable Object。第一次会下载工具，未使用个人房间，不实际发布。部署时另见 [cloud/README.md](../cloud/README.md)。源码单独部署的网页可以转发，若要让内置更新通道提供官方二进制，直接使用发布页对应版本的 `Mesh-Relay.zip`。
 
+## 公共转发的本地复验
+
+安装 [Cloudflare 工具](../cloud/README.md) 后，在仓库根目录执行以下两步。测试在临时目录启用本机 Worker，不需要向任何人的网格发送数据。
+
+```powershell
+& $py -B tools/stage_managed.py
+node tests/managed316.mjs
+```
+
+新装用户不用做这一步。两个 Worker 的域名、绑定和发布目录不同。公共服务的发布顺序见[维护说明](../cloud/shared/README.md)。安装包中的官方地址由 `src/managed316.py` 与 `src/web/mobile.js` 共同指定。
+
 ## 发布者专用
 
 1. 在干净的发布目录更新 [应用版本](../src/upgrade314.py)、Windows 安装目录和程序集版本、Android 清单与版本码、前端缓存号、[Worker 的 APK 别名](../cloud/worker.mjs)、测试期望和发布说明。对照 `release314.py` 的默认版本。浏览器扩展有独立版本。
@@ -76,7 +87,7 @@ node tests/relay.mjs
 5. 先发布草稿，核对标签与文件名，确认后设为稳定版。按 [GitHub 最新发布链接规则](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) 保持 `Mesh-Android.apk` 名称不变。回下载并比较所有文件的摘要，实际解码公开二维码，避免指向登录页、旧文件或私人邀请。
 
 ```powershell
-& $py -B release314.py --publish --version 3.15.4
+& $py -B release314.py --publish --version 3.16.0
 & $py -B tools/package.py
 Expand-Archive -LiteralPath dist/github/Mesh-Relay.zip -DestinationPath .runtime/release-check
 .\.runtime\release-check\Start-Relay.cmd --dry-run

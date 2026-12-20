@@ -3,6 +3,7 @@
 function mode33(){
  const local=state.pocket?location.protocol==='http:':state.kind==='local';
  if(local)return state.pocket?'数据线连接 · 拔线会断开':'安卓数据线 · 需要连接这台电脑';
+ if(state.managed316)return 'Mesh 私人网格 · 可以跨网';
  if(state.pocket)return '固定地址 · 可以跨网';
  if(!state.kind)return '仅本机 · 还没有连接其他设备';
  if(state.kind==='folder'||state.endpoint==='folder')return '同步文件夹 · 两台电脑都要开启同步';

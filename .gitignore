@@ -3,6 +3,7 @@
 /dist/
 /reports/
 /cloud/web/
+/cloud/shared/public/
 .wrangler/
 node_modules/
 .env*

@@ -14,6 +14,7 @@
 | 界面多处同时编辑 | [workbook.py](workbook.py) | 合并不同工作台窗口的独立改动，避免较旧视图覆盖全部数据 |
 | 私网和离线媒介 | [wire.py](wire.py)、[nearby.py](nearby.py) | 共享编码和标识，直连证书核对、特定网卡临时发现、目录通道 |
 | 第二台电脑首次加入 | [rendezvous33.py](rendezvous33.py) | 临时交接文件与分开传达的口令，验证后进入正常配对 |
+| 新用户扫码入网 | [managed316.py](managed316.py)、[移动端](web/mobile.js)、[公共转发](../cloud/shared/README.md) | 新建网格、邀请与入网凭证、按网格隔离、到期和移除设备 |
 | 自管 WebSocket 转发 | [switchboard.py](switchboard.py) | Python 转发实现。Cloudflare 版本见 [Worker](../cloud/worker.mjs) |
 | 大文件 | [transfers.py](transfers.py)、[storage35.py](storage35.py) | 协商分块、检查偏移和摘要、磁盘余额与用户额度、清理临时状态 |
 | 本机选文件 | [desktop38.py](desktop38.py) | 允许当前电脑选择文件，维护本地传输。远端不直接调用本机文件选择器 |

@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),main=$('#main'),modal=$('#layer'),body=$('#
 let view='home',state,api,refreshPanel,signature='',stack=[],current,timer,polling=false,clean=[],slot=0,toastT,blocked=false;
 const label={codex:'Codex',agy:'Antigravity',route:'Codex · 中转 API'};
 const states={confirm:'核对身份',paired:'已连接',pending:'等对方确认',blocked:'已移除',offline:'已离线',done:'已完成',refused:'未接受',stopped:'已停止',interrupted:'已中断',running:'处理中',accepted:'对方处理中',waiting:'等回执',queued:'待上线'};
-const errors={NO_REPLY:'助手结束了本轮，没有返回文字。',PERMISSION_DECLINED:'已拒绝。助手已结束本轮。',OWNER_OFFLINE:'这轮任务所在的 Codex 服务未提供控制接口。可改用原客户端队列。',NOT_ACTIVE:'该回合已经结束',QUEUE_FAILED:'原生队列没有接收消息',PLATFORM_POLICY:'原生服务未接受完整执行设置',DESKTOP_ONLY:'大文件需要两台电脑都使用新版 Mesh，并开放收件。',NOT_RELAY:'服务地址或网格编号不匹配，原连接已保留。',STARTER:'请把启动器和 Mesh 放在同一个目录',ALREADY:'已经在用这个地址了',DISK_BUDGET:'工作台空间不足，请先清理旧文件。',STOPPED:'任务已停止',TARGETS:'选一到四个评审助手，每台设备选一个',NO_REPLIES:'没有收到可用的评审意见',RESTART:'进程已重启，请先核对原对话',CODE_MISMATCH:'核对码不一致',NOT_PRIVATE:'没有可用的专用网络。可改用同步文件夹或自建服务。',LOGIN:'先在本机登录这个助手',NO_AGENT:'本机未找到官方客户端',BUDGET:'请让对方开放助手并分配回合',MODEL_UNKNOWN:'这台设备没开放该模型',MODEL_MISMATCH:'客户端未切到所选模型',WAIT_LINK:'连接断了，正在重试',USB:'请用数据线接一部安卓手机，在手机上允许 USB 调试。已接好就检查端口是否被占用。',NO_ADB:'未找到 Android 平台工具',NO_ROUTE:'请先在本机的 Codex 配好 API',CHOOSE_ROUTE:'在设置里登记中转模型',USB_MODE:'请在开网格的电脑上连接手机',PIN_FAILED:'服务证书已变化，重新核对邀请',NOT_SYNCED:'正在同步，稍后再试',ADDRESS:'请填写服务根地址，例如 https://mesh.example.org',STALE:'对话已更新，请打开最新内容重试',BUSY:'还有任务在进行，稍后再试',READ_ONLY:'这段对话目前只能看',EXPIRED:'已过期，请让对方重新开放',REVOKED:'对方已更改权限',OFFLINE:'设备离线，重连后再发',CAPACITY:'等待中的任务太多，稍后再试',FILE_LIMIT:'请检查文件大小和对方接收设置',DISK_BUDGET:'存储空间或接收额度不足',NO_HOOK:'原客户端尚未接入这个项目',AMBIGUOUS_OWNER:'多个客户端正在操作同一段对话，请先保留一个',HOOK_CONFLICT:'项目已有同名回调，请检查 hooks.json',BAD_FILE:'文件校验失败',NO_RECEIVE:'对方暂停了接收文件',INVITE:'邀请无效，请从开网格的电脑复制完整内容',NO_PAIR:'还没有选择设备',BUSY_PORT:'本机的连接端口正在使用',PACKET:'收到无法识别的数据，正在重试',TEXT:'请输入 1 到 8000 个字',FOLDER:'请选择已有的同步文件夹',SCAN:'请用相机扫电脑上的邀请二维码',HTTPS:'请在安全浏览器中打开邀请链接',STORAGE:'请用普通浏览窗口打开',CHAT_LIMIT:'本机已满 60 段对话，先移除不用的副本',SHARE_LIMIT:'每台设备最多共享 12 段对话',TIMEOUT:'助手超时了',NO_MESSAGES:'这段对话还没有可读内容',TOOL_REQUEST:'这次请求需要在原客户端处理',NO_MODELS:'没有可用的模型',UNSUPPORTED:'此浏览器还不支持设备加密',NETWORK:'工作台已关闭，重新启动 Mesh 即可',INVALID:'请检查输入内容'};
+const errors={MESH_FULL:'这个网格已满（20 台）。请先移除不用的设备。',CODE_EXPIRED:'连接码已失效或网络不通。请检查网络，在电脑上换一个码再扫。',INVITE_FAILED:'没能生成连接码。请让邀请方先确认这台电脑。',PAIR_REMOVED:'这台设备已移除。请用电脑上的新邀请重新连接。',DUPLICATE316:'此设备已在另一个页面连接。',COMMUNITY_BUSY:'公共服务繁忙，稍后会自动重试。本机工作不受影响。',REVOKE_PENDING:'已在本机移除，联网后会继续通知服务。',NO_REPLY:'助手结束了本轮，没有返回文字。',PERMISSION_DECLINED:'已拒绝。助手已结束本轮。',OWNER_OFFLINE:'这轮任务所在的 Codex 服务未提供控制接口。可改用原客户端队列。',NOT_ACTIVE:'该回合已经结束',QUEUE_FAILED:'原生队列没有接收消息',PLATFORM_POLICY:'原生服务未接受完整执行设置',DESKTOP_ONLY:'大文件需要两台电脑都使用新版 Mesh，并开放收件。',NOT_RELAY:'服务地址或网格编号不匹配，原连接已保留。',STARTER:'请把启动器和 Mesh 放在同一个目录',ALREADY:'已经在用这个地址了',DISK_BUDGET:'工作台空间不足，请先清理旧文件。',STOPPED:'任务已停止',TARGETS:'选一到四个评审助手，每台设备选一个',NO_REPLIES:'没有收到可用的评审意见',RESTART:'进程已重启，请先核对原对话',CODE_MISMATCH:'核对码不一致',NOT_PRIVATE:'没有可用的专用网络。可改用同步文件夹或自建服务。',LOGIN:'先在本机登录这个助手',NO_AGENT:'本机未找到官方客户端',BUDGET:'请让对方开放助手并分配回合',MODEL_UNKNOWN:'这台设备没开放该模型',MODEL_MISMATCH:'客户端未切到所选模型',WAIT_LINK:'连接断了，正在重试',USB:'请用数据线接一部安卓手机，在手机上允许 USB 调试。已接好就检查端口是否被占用。',NO_ADB:'未找到 Android 平台工具',NO_ROUTE:'请先在本机的 Codex 配好 API',CHOOSE_ROUTE:'在设置里登记中转模型',USB_MODE:'请在开网格的电脑上连接手机',PIN_FAILED:'服务证书已变化，重新核对邀请',NOT_SYNCED:'正在同步，稍后再试',ADDRESS:'请填写服务根地址，例如 https://mesh.example.org',STALE:'对话已更新，请打开最新内容重试',BUSY:'还有任务在进行，稍后再试',READ_ONLY:'这段对话目前只能看',EXPIRED:'已过期，请让对方重新开放',REVOKED:'对方已更改权限',OFFLINE:'设备离线，重连后再发',CAPACITY:'等待中的任务太多，稍后再试',FILE_LIMIT:'请检查文件大小和对方接收设置',DISK_BUDGET:'存储空间或接收额度不足',NO_HOOK:'原客户端尚未接入这个项目',AMBIGUOUS_OWNER:'多个客户端正在操作同一段对话，请先保留一个',HOOK_CONFLICT:'项目已有同名回调，请检查 hooks.json',BAD_FILE:'文件校验失败',NO_RECEIVE:'对方暂停了接收文件',INVITE:'邀请无效，请从开网格的电脑复制完整内容',NO_PAIR:'还没有选择设备',BUSY_PORT:'本机的连接端口正在使用',PACKET:'收到无法识别的数据，正在重试',TEXT:'请输入 1 到 8000 个字',FOLDER:'请选择已有的同步文件夹',SCAN:'请用相机扫电脑上的邀请二维码',HTTPS:'请在安全浏览器中打开邀请链接',STORAGE:'请用普通浏览窗口打开',CHAT_LIMIT:'本机已满 60 段对话，先移除不用的副本',SHARE_LIMIT:'每台设备最多共享 12 段对话',TIMEOUT:'助手超时了',NO_MESSAGES:'这段对话还没有可读内容',TOOL_REQUEST:'这次请求需要在原客户端处理',NO_MODELS:'没有可用的模型',UNSUPPORTED:'此浏览器还不支持设备加密',NETWORK:'工作台已关闭，重新启动 Mesh 即可',INVALID:'请检查输入内容'};
 function message(e){return errors[e.message||e]||'没有完成 · '+String(e.message||e).slice(0,55)}
 function tip(s){(modal.open?modal:document.body).append(toast);toast.textContent=s;clearTimeout(toastT);toastT=setTimeout(()=>toast.textContent='',3800)}
 function el(tag,cls,...children){let x=document.createElement(tag);if(cls)x.className=cls;for(let c of children)if(c!==undefined&&c!==null&&c!==false)x.append(c);return x}
@@ -167,6 +167,32 @@ function setupRoom(initial){
 }
 async function invite(v='all'){
  const data=await api({op:'invite'});
+ if(data.until){
+   return panel(v==='phone'?'连接手机':'连接另一台电脑',d=>{
+     const hint=dim(''),code=div(),list=div();
+     if(v==='phone'){
+       const qr=el('img','qr');qr.src=data.qr;qr.alt='一次性连接码';
+       code.append(dim('打开手机 Mesh，点「扫描连接码」。也可以用系统相机打开网页版。'),qr)
+     }else{
+       code.append(dim('在另一台电脑点「添加设备 → 我有邀请」，粘贴这次邀请。'),
+         btn('复制邀请',async()=>{await navigator.clipboard.writeText(data.join);tip('已复制')},'primary'))
+     }
+     const controls=row(btn('换一个码',()=>invite(v),'link'),btn('取消邀请',async()=>{await api({op:'cancel316',claim:data.claim});close();tip('邀请已取消')},'link'));
+     const initial=new Set(state.contacts.filter(c=>c.online&&!c.trusted).map(c=>c.id));
+     let shown='';
+     function draw(){
+       const left=Math.max(0,data.until-Math.floor(Date.now()/1000));
+       const fresh=state.contacts.filter(c=>c.online&&!c.trusted&&c.state==='confirm'&&c.code);
+       if(!left||fresh.some(c=>!initial.has(c.id)))code.replaceChildren();
+       hint.textContent=fresh.length?'点开设备，核对两边的短码。':!code.childElementCount?'需要再连一台？请换一个码。':'仅用一次，'+Math.floor(left/60)+' 分 '+left%60+' 秒后失效。';
+       const ids=fresh.map(c=>c.id).join(',');if(ids===shown)return;shown=ids;
+       list.replaceChildren(...fresh.map(c=>entry('↗',c.name,states[c.state],()=>device(c.id))))
+     }
+     d.append(code,hint,list,controls);draw();
+     const clock=setInterval(()=>{if(hint.isConnected)draw()},1000);clean.push(()=>clearInterval(clock));
+     refreshPanel=draw
+   },false)
+ }
  panel('邀请设备',d=>{
    if(state.kind==='host'){
       const area=div();
@@ -572,7 +598,7 @@ function fileView(id){
 }
 async function start(){
  let token=window.kiwiAndroid39?sessionStorage.getItem('joining39')||'':location.hash.slice(1);sessionStorage.removeItem('joining39');if(!window.kiwiAndroid39)history.replaceState(null,'','/');
- if(token.startsWith('desk-'))sessionStorage.setItem('desk',token.slice(5));
+ if(location.hostname==='127.0.0.1'&&token.startsWith('desk-'))sessionStorage.setItem('desk',token.slice(5));
  let key=sessionStorage.getItem('desk');
  if(key){
    api=async(a,file)=>{

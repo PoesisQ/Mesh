@@ -23,12 +23,12 @@ export default {
        if(asset.headers.has('content-length'))h.set('Content-Length',asset.headers.get('content-length'));
        return new Response(asset.body,{headers:h});
      }
-     if(!['FAM-Kiwi-3.9.apk','FAM-Kiwi-3.9.2.apk','FAM-Kiwi-3.9.4.apk','Mesh-3.9.5.apk','Mesh-3.9.6.apk','Mesh-3.9.7.apk','Mesh-3.9.8.apk','Mesh-3.10.0.apk','Mesh-3.11.0.apk','Mesh-3.11.1.apk','Mesh-3.11.2.apk','Mesh-3.12.0.apk','Mesh-3.13.1.apk','Mesh-3.13.2.apk','Mesh-3.14.0.apk','Mesh-3.14.1.apk','Mesh-3.14.2.apk','Mesh-3.15.0.apk','Mesh-3.15.1.apk','Mesh-3.15.2.apk','Mesh-3.15.3.apk','Mesh-3.15.4.apk'].some(name=>u.pathname==='/install/'+id+'/'+name))return error(404);
+     if(!['FAM-Kiwi-3.9.apk','FAM-Kiwi-3.9.2.apk','FAM-Kiwi-3.9.4.apk','Mesh-3.9.5.apk','Mesh-3.9.6.apk','Mesh-3.9.7.apk','Mesh-3.9.8.apk','Mesh-3.10.0.apk','Mesh-3.11.0.apk','Mesh-3.11.1.apk','Mesh-3.11.2.apk','Mesh-3.12.0.apk','Mesh-3.13.1.apk','Mesh-3.13.2.apk','Mesh-3.14.0.apk','Mesh-3.14.1.apk','Mesh-3.14.2.apk','Mesh-3.15.0.apk','Mesh-3.15.1.apk','Mesh-3.15.2.apk','Mesh-3.15.3.apk','Mesh-3.15.4.apk','Mesh-3.16.0.apk'].some(name=>u.pathname==='/install/'+id+'/'+name))return error(404);
      const file=await env.ASSETS.fetch(new Request(u.origin+'/android39.bin',{method:request.method}));
      if(!file.ok)return error(404);
      const h=new Headers(headers);
      h.set('Content-Type','application/vnd.android.package-archive');
-     h.set('Content-Disposition','attachment; filename="Mesh-3.15.4.apk"');
+     h.set('Content-Disposition','attachment; filename="Mesh-3.16.0.apk"');
      if(file.headers.has('content-length'))h.set('Content-Length',file.headers.get('content-length'));
      return new Response(file.body,{headers:h});
    }

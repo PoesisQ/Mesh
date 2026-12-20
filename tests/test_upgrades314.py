@@ -9,14 +9,15 @@ import upgrade314 as u
 class UpgradeTests(unittest.TestCase):
  def setUp(self):
   self.data=b'synthetic package'
-  self.d=dict(version='3.15.5',size=len(self.data),sha256=hashlib.sha256(self.data).hexdigest())
+  self.next_version=str(u.version(u.VERSION)[0]+1)+'.0.0'
+  self.d=dict(version=self.next_version,size=len(self.data),sha256=hashlib.sha256(self.data).hexdigest())
  def test_envelope(self):
   key=rsa.generate_private_key(public_exponent=65537,key_size=2048)
   pub=key.public_key().public_bytes(ser.Encoding.DER,ser.PublicFormat.SubjectPublicKeyInfo)
-  payload=json.dumps(dict(version='3.15.5',windows=self.d,format=1)).encode()
+  payload=json.dumps(dict(version=self.next_version,windows=self.d,format=1)).encode()
   signature=key.sign(payload,padding.PKCS1v15(),hashes.SHA256())
   def wrap(buf):return json.dumps(dict(payload=base64.b64encode(buf).decode(),signature=base64.b64encode(signature).decode())).encode()
-  self.assertEqual(u.signed(wrap(payload),pub)['version'],'3.15.5')
+  self.assertEqual(u.signed(wrap(payload),pub)['version'],self.next_version)
   with self.assertRaises(Exception):u.signed(wrap(payload+b' '),pub)
   with self.assertRaises(Exception):u.signed(wrap(payload))
  def test_parts(self):

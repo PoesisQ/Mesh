@@ -13,7 +13,7 @@ from native import run_turn,route_models,read_codex,read_agy
 from desk import item,bounded
 from wire import interfaces,address,folder_path,credential,replace_file,read_small,LIMIT
 from switchboard import Hub
-import transfers,library392,webread311,dsh312
+import transfers,library392,webread311,dsh312,managed316
 from collections import OrderedDict
 PORT=19840
 WEEK=604800
@@ -28,7 +28,10 @@ def token(d):return 'FAM3-'+base64.urlsafe_b64encode(encode(d)).decode().rstrip(
 def untoken(t):
     check(isinstance(t,str) and t.startswith('FAM3-') and len(t)<1800,'INVITE')
     x=json.loads(base64.urlsafe_b64decode(t[5:]+'='*((5-len(t))%4)))
-    check(set(x)=={'key','url','pin'} and word(x['key'],64),'INVITE')
+    if isinstance(x,dict) and x.get('v')==316:
+        managed316.verify(x)
+        return x
+    check(set(x)=={'key','url','pin'} and word(x['key'],64) and x['url']!=managed316.URL,'INVITE')
     valid_url(x['url'],x['pin'])
     return x
 def valid_url(url,pin):
@@ -191,7 +194,7 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.15.4')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.0')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)
@@ -284,8 +287,10 @@ class Contact:
             self.saved().update(models={},daily=0,permanent=False,until=0,lastCatalog={})
         self.edge.detached(self);self.edge.receive=False;self.synced=False
         self.session=uid();self.dirty=True
-    def approve(self,code):
+    def verify_code(self,code):
         check(not self.trusted and self.verified and self.online and self.code.replace(' ','')==str(code).replace(' ','').upper(),'CODE_MISMATCH')
+    def approve(self,code):
+        self.verify_code(code)
         self.node.conf['peers'][self.pub]=dict(name=self.name,until=now()+86400*30,models={})
         self.edge.reset();self.synced=False;self.node.save()
     def block(self):
@@ -339,7 +344,7 @@ class Contact:
                 self.saved()['lastCatalog']=compact;self.node.save()
 class Node(Desk):
     def __init__(self,root,*,lab=False,engine=run_turn):
-        self.contacts={};self.wake=asyncio.Event();self.live=False;self.boot=uid()
+        self.contacts={};self.wake=asyncio.Event();self.live=False;self.alone316=False;self.boot=uid()
         self.conf=None;self.worker=None;self.conn=None;self.runner=None;self.lan=None;self.hub=None
         self.error='';self.lastSend=0;self.lastAnn=0;self.recent={};self.lanDue=0
         self.oplock=asyncio.Lock();self.probing=False;self.panels={};self.advert=None;self.nearUntil=0;self.found={};self.disableAdb=None
@@ -437,6 +442,7 @@ class Node(Desk):
         return True
     def snapshot(self):
         m=super().inspect()
+        m['managed316']=bool(self.conf and self.conf.get('managed'))
         m.update(name=self.conf['name'] if self.conf else '我的电脑',kind=self.conf['kind'] if self.conf else '',
                  live=self.live,fault=self.error,selfId=getattr(self,'pub',''),contacts=[c.state_view() for c in self.contacts.values()],
                  route=self.data.get('route',[]),room=self.room[:8].upper() if self.conf and hasattr(self,'room') else '',
@@ -445,6 +451,7 @@ class Node(Desk):
     def invitations(self):
         check(self.live and self.conf,'OFFLINE')
         conf=self.conf
+        check(not conf.get('managed'),'INVITE_FAILED')
         join=token(dict(key=conf['key'],url=conf['url'],pin=conf['pin']))
         if self.hub:
             url='ws://127.0.0.1:'+str(conf['port'])
@@ -476,7 +483,7 @@ class Node(Desk):
         self.private=x25519.X25519PrivateKey.from_private_bytes(bytes.fromhex(conf['private']))
         self.pub=self.private.public_key().public_bytes_raw().hex()
         self.intro=AESGCM(hashlib.sha256(self.seed+b'welcome').digest())
-        self.boot=uid();self.lastAnn=0;self.error='';self.recent={};self.contacts={}
+        self.boot=uid();self.lastAnn=0;self.alone316=False;self.error='';self.recent={};self.contacts={}
         for addr,who in conf['peers'].items():
             if not who.get('blocked'):
                 c=Contact(self,addr,who['name'],uid());c.seen=0;self.contacts[addr]=c
@@ -522,14 +529,17 @@ class Node(Desk):
             raise
     async def configure(self,kind,name,invite='',url='',folder='',ip='',port=PORT):
         async with self.oplock:
+            check(not self.jobs and not self.panels,'BUSY')
             if kind=='join':
                 x=untoken(invite.strip())
                 conf=setup(name,'folder' if x['url']=='folder' else 'join',url=x['url'],pin=x['pin'],secret=x['key'],folder=folder)
+                if x.get('v')==316:
+                    await managed316.redeem(conf,x)
             else:
                 if kind=='web':
                     url=url.strip().rstrip('/')
                     if url.startswith('https://'):url='wss://'+url[8:]
-                    valid_url(url,'');check(url.startswith('wss://') or self.lab,'ADDRESS')
+                    valid_url(url,'');check(url!=managed316.URL and (url.startswith('wss://') or self.lab),'ADDRESS')
                 conf=setup(name,kind,url=url,folder=folder,port=port);conf['ip']=ip
             prev=copy.deepcopy(self.conf)
             check(not self.jobs and not self.panels,'BUSY')
@@ -552,7 +562,7 @@ class Node(Desk):
     async def relocate(self,url,name):
         url=url.strip().rstrip('/')
         if url.startswith('https://'):url='wss://'+url[8:]
-        valid_url(url,'');check(url.startswith('wss://') or self.lab,'ADDRESS')
+        valid_url(url,'');check(url!=managed316.URL and (url.startswith('wss://') or self.lab),'ADDRESS')
         async with self.oplock:
             check(not self.jobs and not self.panels,'BUSY')
             saved=self.conf;key=self.provision()['room']
@@ -649,6 +659,10 @@ class Node(Desk):
         async for msg in self.conn:
             if msg.type!=WSMsgType.TEXT:break
             try:
+                if self.conf.get('managed') and msg.data.startswith('@'):
+                    if msg.data in ('@wake','@alone'):
+                        self.alone316=msg.data=='@alone';self.lastAnn=0;self.wake.set()
+                    continue
                 addr,raw=msg.data.split('|',1)
                 self.receive_frame(addr,raw)
             except Exception:self.error='PACKET'
@@ -688,7 +702,7 @@ class Node(Desk):
                 self.lanDue=now()+25
             if self.folder:await self.scan()
             interval=20 if self.folder else 5
-            if now()-self.lastAnn>=interval:
+            if not self.alone316 and now()-self.lastAnn>=interval:
                 announce=wrap(self.intro,dict(name=self.conf['name'],boot=self.boot,t=now()),self.pub)
                 await self.send('*','!'+announce);self.lastAnn=now()
             transfers.cleanup(self)
@@ -700,7 +714,7 @@ class Node(Desk):
                     if v['until']<=now():
                         c.edge.out.pop(k);c.edge.flows.pop(k,None);c.edge.finish(k,'interrupted',reason='EXPIRED');self.save()
                 c.maintain()
-                if c.dirty or now()-c.sent>=interval:
+                if not self.alone316 and (c.dirty or now()-c.sent>=interval):
                     full=c.dirty or not c.synced or c.edge.out or c.edge.received or not c.online or now()-getattr(c,'full',0)>=60
                     if c.online or now()-c.seen<self.fresh:
                         c.dirty=False
@@ -719,8 +733,17 @@ class Node(Desk):
                     async with aiohttp.ClientSession(trust_env=False,timeout=aiohttp.ClientTimeout(total=15)) as session:
                         ssl=aiohttp.Fingerprint(bytes.fromhex(self.conf['pin'])) if self.conf['pin'] and not self.hub else True
                         url=self.dial+'/mesh/'+self.room+'/'+self.pub
-                        async with session.ws_connect(url,ssl=ssl,proxy=relay_proxy(self.dial,self.conf['pin']),max_msg_size=LIMIT,heartbeat=10,compress=0) as ws:
+                        managed=self.conf.get('managed')
+                        connect=(managed316.socket(session,self.conf,self.pub,ssl=ssl,max_msg_size=LIMIT,heartbeat=20)
+                                 if managed else session.ws_connect(url,ssl=ssl,proxy=relay_proxy(self.dial,self.conf['pin']),max_msg_size=LIMIT,heartbeat=10,compress=0))
+                        async with connect as ws:
+                            self.alone316=bool(managed and (await managed316.hello(ws)).get('alone'))
                             self.conn=ws;delay=.35
+                            if managed and managed.get('remove'):
+                                for remote in managed['remove'][:]:
+                                    with contextlib.suppress(Exception):
+                                        await managed316.request(self,'remove',other=remote)
+                                        managed['remove'].remove(remote);self.save()
                             tasks=[asyncio.create_task(coro())for coro in (self.loop,self.receive_ws)]
                             try:
                                 done,_=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
@@ -728,10 +751,20 @@ class Node(Desk):
                             finally:
                                 for t in tasks:t.cancel()
                                 await asyncio.gather(*tasks,return_exceptions=True)
+                            if managed and ws.close_code==4001:raise Problem('DUPLICATE316')
+                            if managed and ws.close_code in (4003,4029):
+                                raise Problem('PAIR_REMOVED' if ws.close_code==4003 else 'COMMUNITY_BUSY')
                         self.error='WAIT_LINK'
+            except aiohttp.WSServerHandshakeError as e:
+                self.error=('COMMUNITY_BUSY' if e.status==429 else 'PAIR_REMOVED' if e.status==403 else 'WAIT_LINK') if self.conf.get('managed') else 'WAIT_LINK'
             except Exception as e:
                 self.error=safe_error(e) if isinstance(e,Problem) else 'PIN_FAILED' if isinstance(e,aiohttp.ServerFingerprintMismatch) else 'WAIT_LINK'
             finally:
                 self.live=False;self.changed(False)
-            await asyncio.sleep(delay+secrets.randbelow(200)/1000);delay=min(15,delay*2)
+            if self.error in ('PAIR_REMOVED','DUPLICATE316'):return
+            if self.conf.get('managed'):
+                if self.error=='COMMUNITY_BUSY':delay=90
+                await asyncio.sleep(delay+secrets.randbelow(900)/1000);delay=min(120,delay*2)
+            else:
+                await asyncio.sleep(delay+secrets.randbelow(200)/1000);delay=min(15,delay*2)
 

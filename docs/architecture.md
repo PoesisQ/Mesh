@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart TB
-  Phone["Android 应用或浏览器"] <-->|加密消息| Relay["固定地址 · Worker + Hub"]
+  Phone["Android 应用或浏览器"] <-->|加密消息| Relay["公共 Space 或自建 Hub"]
   Relay <-->|加密消息| Core
   Relay <-->|加密消息| Other["另一台电脑的 Mesh"]
   subgraph A["执行电脑"]
@@ -44,7 +44,7 @@ flowchart TB
 ## 3. 设备如何发起操作
 
 1. 手机和电脑各有自己的身份。邀请用于加入网格，核对短码绑定对端。电脑按联系人保存信任、目录授权、具体对话、是否允许执行、官网阅读等选项。反向操作独立授权。
-2. 使用转发部署时，客户端只把网格选择编号交给服务。`Node` 连接 Hub，`Contact` 关联一个对端，`Edge` 处理这条关系的收发。网格初始发现和点对点数据使用不同的加密上下文。当前实现用 X25519 共享结果结合网格秘密，按发送方向派生 AES-GCM 密钥。详见 [fabric.py](../src/fabric.py)。
+2. 新网格由[公共服务](../cloud/shared/README.md)按随机身份路由到独立 Space，验证每台设备的凭证。自建部署通过固定网格编号选择 Hub。`Node` 连接转发端，`Contact` 关联一个对端，`Edge` 处理这条关系的收发。网格初始发现和点对点数据使用不同的加密上下文。当前实现用 X25519 共享结果结合网格秘密，按发送方向派生 AES-GCM 密钥。详见 [fabric.py](../src/fabric.py)。
 3. 来自手机的操作在执行端检查来源和已授予能力。用户在本机窗口发起的选目录、配置全局执行设置等操作另走本地接口，检查请求来源以及本次进程的访问凭证。不要把 `running` 标记里的地址复制给远端。
 4. 目标端核对会话和可用运行通道。获取消息、发出任务、确认接手、完成一轮、收到文件是不同事件。每个事件推进相应状态。手机离开后，已经交给电脑的任务可以继续。
 
@@ -98,7 +98,7 @@ flowchart TB
 | 写入被占用，或完成后仍在等 | 当前回合持有者、队列回执 | `writer393`、`recovery310`、`test_long3101.py` |
 | 旧网页回答被认成新回件 | 配置、URL、发送基线和消息编号 | `automation34`、`web-control/runner.js`、`worker315.cjs` |
 | 图片缺失、文件版本不对 | 入口目录、依赖、任务版本 | `bundle310`、`evidence399`、`test_bundle310.py` |
-| 安卓可连但网页打不开 | 已部署的静态版本、浏览器身份、站点缓存 | `cloud/worker.mjs`、`tests/relay.mjs` |
+| 安卓可连但网页打不开 | 已部署的静态版本、浏览器身份、站点缓存 | `cloud/shared/service.mjs`、`cloud/worker.mjs`、`tests/live316.py` |
 | 主界面刷新时拖线中断 | 指针捕获和重新绘制 | [界面实现](frontend.md)、`tests/drag3152.py` |
 
 [后端源码地图](../src/README.md) · [构建与发布](build.md) · [如何复验](../tests/README.md)

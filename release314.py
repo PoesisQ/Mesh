@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.15.4')
+ a.add_argument('--version',default='3.16.0')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'
@@ -38,7 +38,7 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'新版 Windows 安装向导，支持扫码下载 Android。未配对时也可从「添加设备」打开下载码。'}
+ release={'format':1,'version':version,'note':'新安装可直接创建私人网格，用一次性连接码添加手机或电脑。现有网格保持原地址。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':

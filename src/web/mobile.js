@@ -17,13 +17,57 @@ window.pocket = async function (invitation) {
  const db=await new Promise((yes,no)=>{let r=indexedDB.open('FAMMesh',1);r.onupgradeneeded=()=>r.result.createObjectStore('identity');r.onerror=()=>no(Error('STORAGE'));r.onsuccess=()=>yes(r.result)});
  const dbop=(k,v)=>new Promise((yes,no)=>{let s=db.transaction('identity','readwrite').objectStore('identity'),r=v===undefined?s.get(k):v===null?s.delete(k):s.put(v,k);r.onerror=()=>no(Error('STORAGE'));s.transaction.onabort=()=>no(Error('STORAGE'));s.transaction.oncomplete=()=>yes(r.result)});
  let saved=await dbop('current');
+ const managedURL='wss://kiwi-mesh.meshdesk.workers.dev';
+ const digest316=async text=>hex(await hash(enc(text)));
+ const pub316=async keys=>hex(await cryptoAPI.exportKey('raw',keys.publicKey));
+ function open316(device,pub,claim){
+   const m=device.managed;
+   check(device.url===managedURL&&/^[0-9a-f]{64}$/.test(m.space)&&/^[0-9a-f]{64}$/.test(m.device),'INVITE');
+   return new WebSocket(managedURL+'/v1/'+m.space+'/attach/'+pub,['mesh316','d'+m.device,...(claim?['j'+claim]:[])])
+ }
+ async function join316(cfg){
+   check(cfg.url===managedURL&&/^[a-f0-9]{64}$/.test(cfg.space)&&Number.isSafeInteger(cfg.until),'INVITE');
+   check(cfg.until>=now()-30,'CODE_EXPIRED');
+   const keys=await cryptoAPI.generateKey({name:'X25519'},false,['deriveBits']);
+   const next={keys,name:'随身设备',trust:{},url:managedURL,managed:{space:cfg.space,device:hex(rand(32))}};
+   const pub=await pub316(keys),claim=await digest316('join:'+cfg.key);
+   for(let turn=0;turn<2;turn++){
+     const s=open316(next,pub,claim);
+     try{
+       const msg=await new Promise((resolve,reject)=>{
+         const timer=setTimeout(()=>reject(Error('WAIT_LINK')),14000);
+         s.onmessage=e=>{clearTimeout(timer);resolve(e.data)};
+         s.onclose=()=>{clearTimeout(timer);reject(Error('CODE_EXPIRED'))}
+       });
+       check(s.protocol==='mesh316'&&msg.startsWith('@{'),'INVITE');
+       const ack=JSON.parse(msg.slice(1));check(ack.ready&&ack.box,'CODE_EXPIRED');
+       next.key=await open(await aes(bytes(cfg.key)),ack.box,'Mesh316:'+cfg.space);
+       check(/^[a-f0-9]{64}$/.test(next.key),'INVITE');
+       return next
+     }catch(e){if(turn)throw e;await new Promise(r=>setTimeout(r,650))}finally{s.close()}
+   }
+ }
+ async function allowSwitch316(){
+   return new Promise(resolve=>{
+     const title=el('h2','','使用这次扫码的邀请？');
+     main.replaceChildren(title,dim('当前连接会保留到新邀请验证成功。切换后要重新核对设备。'),
+       row(btn('保留当前连接',()=>resolve(false)),btn('使用新邀请',()=>resolve(true),'primary')))
+   })
+ }
  if(invitation && invitation.startsWith('FAM3-')){
    let cfg=JSON.parse(txt.decode(un64(invitation.slice(5).replace(/-/g,'+').replace(/_/g,'/'))));
    check((window.kiwiAndroid39?window.kiwiAndroid39.address(cfg.url):cfg.url===location.origin.replace(/^http/,'ws'))&&!cfg.pin&&/^[a-f0-9]{64}$/.test(cfg.key),'INVITE');
-   if(!saved||saved.key!==cfg.key){
+   if(cfg.v===316){
+     if(!saved||window.kiwiAndroid39||await allowSwitch316()){
+       const next=await join316(cfg);
+       await dbop('current',next);saved=next
+     }
+   }else if(cfg.url===managedURL){fail('INVITE')}
+   else if(!saved||saved.key!==cfg.key){
+     if(saved&&!window.kiwiAndroid39&&!await allowSwitch316())return window.pocket('');
      let keys=await cryptoAPI.generateKey({name:'X25519'},false,['deriveBits']);
      saved={key:cfg.key,keys,name:'随身设备',trust:{},url:cfg.url};await dbop('current',saved)
-   }else if(saved.url!==cfg.url){saved.url=cfg.url;await dbop('current',saved)}
+   }else if(!saved.managed&&saved.url!==cfg.url){saved.url=cfg.url;await dbop('current',saved)}
  }
  check(saved,'SCAN');
  const seed=bytes(saved.key),room=hex(await hash(seed,enc('room'))),pub=hex(await cryptoAPI.exportKey('raw',saved.keys.publicKey));
@@ -119,7 +163,7 @@ window.pocket = async function (invitation) {
    if(ready(c)&&kind==='sync'){
      let asks=[];
      for(let q of c.pending.values()){if(q.accepted)continue;if((q.body35||q.op==='file'||q.attachments?.length)&&asks.length)break;asks.push(await outgoing35(c,q));if(q.body35||q.op==='file'||q.attachments?.length||asks.length===10)break}
-     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.15.4":"Web 3.15.4",supportsIndex392:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
+     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.16.0":"Web 3.16.0",supportsIndex392:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
    }
    const frame=await seal(c.tx,d,h);
    if(ws.readyState===1)ws.send(c.pub+'|'+h+'|'+frame)
@@ -221,7 +265,12 @@ window.pocket = async function (invitation) {
    if(dirty)await transmit(c)
  }
  const push=fn=>{chain=chain.then(fn).catch(()=>{fault='PACKET'})};
+ let alone316=false;
  async function tick(){
+   if(saved.managed&&alone316){
+     if(live&&!stop&&ws.readyState===1&&now()-lastAnn>=25){lastAnn=now();ws.send('@ping')}
+     return
+   }
    if(!live||stop||ws.readyState!==1||now()-lastAnn<5)return;
    lastAnn=now();let body=await seal(intro,{name:saved.name,form:'mobile',boot,t:now()},pub);
    if(ws.readyState!==1)return;
@@ -230,11 +279,28 @@ window.pocket = async function (invitation) {
  }
  function connect(){
    if(stop||ws&&ws.readyState<2)return;
-   const s=ws=new WebSocket(saved.url+'/mesh/'+room+'/'+pub);
+   const s=ws=saved.managed?open316(saved,pub):new WebSocket(saved.url+'/mesh/'+room+'/'+pub);
    const timer39=setTimeout(()=>{if(s.readyState===0)s.close()},8500);
-   s.onopen=()=>{live=true;lastAnn=0;retry=350;fault='';push(tick)};
-   s.onmessage=e=>{let i=e.data.indexOf('|');push(()=>consume(e.data.slice(0,i),e.data.slice(i+1)))};
-   s.onclose=()=>{clearTimeout(timer39);if(ws!==s)return;live=false;fault='WAIT_LINK';if(!stop)setTimeout(connect,retry);retry=Math.min(12000,retry*2)};
+   const opened=()=>{if(ws!==s)return;live=true;lastAnn=0;retry=350;fault='';push(tick)};
+   s.onopen=()=>{if(!saved.managed)opened()};
+   s.onmessage=e=>{
+     if(ws!==s||stop)return;
+     if(saved.managed&&e.data.startsWith('@')){
+       if(e.data.startsWith('@{')){const info=JSON.parse(e.data.slice(1));if(info.ready){alone316=!!info.alone;opened()}}
+       if(e.data==='@alone')alone316=true;
+       if(e.data==='@wake'){alone316=false;lastAnn=0;push(tick)}
+       return
+     }
+     let i=e.data.indexOf('|');push(()=>consume(e.data.slice(0,i),e.data.slice(i+1)))
+   };
+   s.onclose=e=>{
+     clearTimeout(timer39);if(ws!==s)return;live=false;
+     if(saved.managed&&e.code===4003){fault='PAIR_REMOVED';stop=true;return}
+     if(saved.managed&&e.code===4001){fault='DUPLICATE316';stop=true;return}
+     fault=e.code===4029?'COMMUNITY_BUSY':'WAIT_LINK';
+     if(!stop)setTimeout(connect,e.code===4029?120000:retry);
+     retry=Math.min(saved.managed?120000:12000,retry*2)
+   };
  }
  connect();setInterval(()=>push(tick),750);
  function resume33(){
@@ -245,7 +311,7 @@ window.pocket = async function (invitation) {
  document.addEventListener('visibilitychange',resume33);
  window.addEventListener('online',resume33);window.addEventListener('pageshow',resume33);
  function state(){
-   return {pocket:true,live,name:saved.name,selfId:pub,room:room.slice(0,8).toUpperCase(),kind:location.hostname==='127.0.0.1'?'local':'web',fault,serial,now:now(),
+   return {pocket:true,managed316:!!saved.managed,live,name:saved.name,selfId:pub,room:room.slice(0,8).toUpperCase(),kind:location.hostname==='127.0.0.1'?'local':'web',fault,serial,now:now(),
       files:[...files.values()].reverse().map(({data,...e})=>e),me:{engines:{},chats:[],services:[],errors:{}},history,
       contacts:[...peers.values()].map(c=>({id:c.pub,name:c.name,last:c.last,online:online(c),trusted:trusted(c),code:trusted(c)?'':c.code,
       state:!online(c)?'offline':saved.trust[c.pub]===false?'blocked':!trusted(c)?'confirm':ready(c)?'paired':'pending',peer:ready(c)?c.peer:{},progress398:ready(c)?Object.fromEntries([...(c.assembling||[])].map(([id,v])=>[id,v.unit*v.pieces.length])):{},grant:{access:{},models:{}}}))}
@@ -265,7 +331,7 @@ window.pocket = async function (invitation) {
      return deleted
    }
    if(a.op==='rename'){saved.name=a.name.slice(0,30);await dbop('current',saved);lastAnn=0;return}
-   if(a.op==='leave'){stop=true;for(let c of peers.values())await transmit(c,'bye');ws.close();await dbop('current',null);location.reload();return}
+   if(a.op==='leave'){stop=true;for(let c of peers.values())if(ws.readyState===1)await transmit(c,'bye');ws.close();await dbop('current',null);location.reload();return}
    let c=peers.get(a.to);check(c,'NO_PAIR');
    if(a.op==='trust'||a.op==='block'){
      if(a.op==='trust')check(online(c)&&a.code===c.code,'CODE_MISMATCH');

@@ -3,6 +3,7 @@ import asyncio,os,time,sys,shutil,hashlib
 from pathlib import Path
 from native import check,Problem
 import rendezvous33 as rv
+import managed316
 
 def folder(path):
     check(isinstance(path,str) and '\0' not in path and len(path)<32000,'FOLDER')
@@ -78,13 +79,30 @@ class Transfer:
     async def command(self,a):
         n=self.server.n
         action=a.get('cmd','state')
-        if action=='state':return self.info.copy()
-        if action=='cancel':self.reset();return True
+        if action=='state':
+            if self.info.get('claim') and self.info.get('until',0)<time.time():self.reset()
+            return self.info.copy()
+        if action=='cancel':
+            if self.info.get('claim') and n.conf and n.conf.get('managed'):
+                await managed316.request(n,'cancel',claim=self.info['claim'])
+            self.reset();return True
         check(self.server.installed,'INSTALL_ONLY')
         async with self.lock:
             if action=='start':
                 snap=n.snapshot()
                 check(snap['live'] and snap['kind'] in ('web','join') and not snap['pin'],'NOT_RELAY')
+                if n.conf.get('managed'):
+                    from fabric import wrap
+                    import secrets
+                    data=await managed316.invitation(n)
+                    nonce=secrets.token_bytes(16)
+                    code=''.join(secrets.choice(rv.ALPHABET) for _ in range(16))
+                    psk=await asyncio.to_thread(rv.key_for,code,nonce)
+                    ticket=b'Mesh16\n'+nonce+wrap(rv.AESGCM(psk),dict(invite=data['join'],owner=n.pub),'Mesh16').encode()
+                    path=await asyncio.to_thread(save_media,a.get('path',''),ticket)
+                    self.reset()
+                    self.info=dict(stage='ready',path=path,code=' '.join(code[i:i+4]for i in range(0,16,4)),until=data['until'],claim=data['claim'])
+                    return self.info.copy()
                 ticket,code,ctx=await asyncio.to_thread(rv.create,snap,n.provision()['room'])
                 target=await asyncio.to_thread(save_media,a.get('path',''),ticket)
                 self.reset();self.stop=asyncio.Event()
@@ -95,7 +113,16 @@ class Transfer:
             f=Path(sys.executable).with_name('FAM.kiwi')
             try:
                 if f.is_symlink() or not f.is_file() or f.stat().st_size>1700:raise ValueError()
-                parsed=await asyncio.to_thread(rv.parse,f.read_bytes(),a['code'])
+                payload=f.read_bytes()
+                if payload.startswith(b'Mesh16\n'):
+                    from fabric import unwrap
+                    psk=await asyncio.to_thread(rv.key_for,a['code'],payload[7:23])
+                    card=unwrap(rv.AESGCM(psk),payload[23:].decode(),'Mesh16')
+                    if n.conf:raise ValueError('ALREADY')
+                    await n.configure('join',a.get('name') or '电脑 B',card['invite'])
+                    return card['owner']
+                parsed=await asyncio.to_thread(rv.parse,payload,a['code'])
+            except Problem:raise
             except Exception:raise Problem('TICKET38')
             t=parsed[0]
             if n.conf:

@@ -8,7 +8,7 @@ from desk import safe_error,safe_text,Problem,check
 from fabric import Node,PORT,untoken
 import nearby,parcels,webjobs,workbook,resident,transfers
 from switchboard import asset,HEADERS
-import desktop38,reader39,dsh312,upgrade314
+import desktop38,reader39,dsh312,upgrade314,managed316
 def qr(text):
     stream=io.BytesIO()
     segno.make(text,error='m',micro=False).save(stream,kind='png',scale=6,border=4)
@@ -105,7 +105,7 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.15.4',appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.0',appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -167,8 +167,16 @@ class Server:
             if n.worker:await n.leave()
             if n.conf:await n.start(n.conf)
             return True
+        if op=='managed316':
+            if not n.conf:return await managed316.first(n,a.get('name'))
+            check(n.conf.get('managed'),'ALREADY')
+            return await managed316.wait_live(n)
+        if op=='cancel316':
+            check(n.conf and n.conf.get('managed') and word(a.get('claim'),64),'INVITE')
+            return await managed316.request(n,'cancel',claim=a['claim'])
         if op=='invite':
-            d=n.invitations()
+            if n.conf and n.conf.get('managed') and self.transfer38.info.get('claim'):self.transfer38.reset()
+            d=await managed316.invitation(n) if n.conf and n.conf.get('managed') else n.invitations()
             if d['phone']:d['qr']=qr(d['phone'])
             return d
         if op=='usb':
@@ -209,8 +217,23 @@ class Server:
         if op=='local' and not who:return n.start_local(a['p'],a['model'],a.get('effort'),a['text'],a.get('cid',''))
         check(who in n.contacts,'NO_PAIR')
         c=n.contacts[who];d=c.edge
-        if op=='trust':c.approve(a['code']);return True
-        if op=='block':c.block();return True
+        if op=='trust':
+            if n.conf.get('managed'):
+                c.verify_code(a['code'])
+                await managed316.request(n,'confirm',other=who)
+                check(n.contacts.get(who) is c,'STALE')
+            c.approve(a['code']);return True
+        if op=='block':
+            managed=n.conf.get('managed')
+            c.block()
+            if managed:
+                pending=managed.setdefault('remove',[])
+                if who not in pending:pending.append(who);n.save()
+                try:
+                    await managed316.request(n,'remove',other=who)
+                    if who in pending:pending.remove(who);n.save()
+                except Problem:raise Problem('REVOKE_PENDING')
+            return True
         if op=='withdraw':
             check(c.trusted,'NO_PAIR')
             c.saved().update(models={},permanent=False,daily=0,until=0,expired=False)
