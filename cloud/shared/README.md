@@ -68,4 +68,4 @@ sequenceDiagram
 
 普通用户无需执行这部分。开发者按[构建说明](../../docs/build.md)准备环境后，在仓库根目录暂存网页并运行 `node tests/managed316.mjs`。它使用本机 workerd 和全新的临时对象，不读取私人网格。公网验证见[复验步骤](../../tests/README.md)。
 
-发布者先完成 `release314.py --publish` 和 `tools/package.py`，再在干净的发布目录执行 `python tools/stage_managed.py --release`。脚本核对签名清单的版本及安装包字节，检查网页来源和分块。只从 `cloud/shared` 使用此处的配置部署公共服务。父目录的发布程序服务于自建网格。公共服务不使用自建的 `FAM_ROOM`，也不需要任何个人网格的连接码。更换服务根地址需同步更新并重新发布两端客户端。回滚应用代码时保留对象绑定和迁移记录。
+发布者先完成 `release314.py --publish` 和 `tools/package.py`，再在干净的发布目录执行 `python tools/stage_managed.py --release`。官方服务更新 Windows 和 Android 安装包时会跟随 GitHub 稳定版，无需重新部署转发程序。修改网页或转发代码时，在仓库根目录使用 [官方部署入口](../updates/README.md) 保留更新服务绑定。直接用本目录基础配置部署会退回随包更新。公共服务不使用自建的 `FAM_ROOM`，也不需要任何个人网格的连接码。更换服务根地址需同步更新并重新发布两端客户端。回滚应用代码时保留对象绑定和迁移记录。

@@ -83,8 +83,9 @@ node tests/managed316.mjs
 1. 在干净的发布目录更新 [应用版本](../src/upgrade314.py)、Windows 安装目录和程序集版本、Android 清单与版本码、前端缓存号、[Worker 的 APK 别名](../cloud/worker.mjs)、测试期望和发布说明。对照 `release314.py` 的默认版本。浏览器扩展有独立版本。
 2. 核对桌面和安卓产物，运行 [回归验证](../tests/README.md)。第一次生成网站目录用 `tools/stage_web.py`。`--refresh` 只刷新界面，可能保留先前的二进制块，正式发布更适合全新暂存目录。
 3. 只有持有对应密钥的维护人才能签发当前发布渠道的更新。在本机用 `release314.py --publish` 生成包、分块与签名清单。这个命令只写本地文件，不推送 GitHub，也不会更新现有的 Cloudflare 部署。已有公钥时不要重新初始化密钥。
-4. 再运行 `tools/package.py`。它验证签名清单、两个安装文件、各分块、网页与扩展文件，并把发布物放进 `dist/github`。用新解压的服务包复验。对外上传这个目录里的六件发布物，源码通过 Git 标签分发。
-5. 先发布草稿，核对标签与文件名，确认后设为稳定版。按 [GitHub 最新发布链接规则](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) 保持 `Mesh-Android.apk` 名称不变。回下载并比较所有文件的摘要，实际解码公开二维码，避免指向登录页、旧文件或私人邀请。
+4. 再运行 `tools/package.py`。它验证签名清单、两个安装文件、各分块、网页与扩展文件，并把发布物放进 `dist/github`。用新解压的服务包复验，运行 `node tests/releases.mjs --release`。对外上传这个目录里的六件发布物，源码通过 Git 标签分发。
+5. 先发布草稿，核对标签与文件名，确认后设为 GitHub 最新稳定版。按 [GitHub 最新发布链接规则](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) 保持下载名称不变。回下载并比较所有文件的摘要，实际解码公开二维码，避免指向登录页、旧文件或私人邀请。
+6. [官方更新服务](../cloud/updates/README.md)会自行发现稳定版并同步，通常在下一个 5 分钟周期内开始。运行 `node tests/releases.mjs --github` 和 `python tests/check_updates.py --desktop` 核对 GitHub、公共通道及本机已连接的通道。三处核对一致后再通知用户。今后更新服务端程序时，按官方部署说明保留更新绑定。独立自建部署不受影响。
 
 ```powershell
 & $py -B release314.py --publish --version 3.16.0

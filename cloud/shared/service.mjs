@@ -1,6 +1,7 @@
 // Public Mesh service. A separate Worker, bindings and assets from the private relay.
 // Each Durable Object can only enumerate its own sockets. No account directory.
 import { DurableObject } from 'cloudflare:workers';
+import { officialUpdate } from '../channel.mjs';
 const ID=/^[a-f0-9]{64}$/;
 const api=/^\/v1\/([a-f0-9]{64})\/(attach|invite|confirm|remove|cancel)\/([a-f0-9]{64})$/;
 const encoder=new TextEncoder();
@@ -37,6 +38,7 @@ export default {
      // Update packages are public and identical for everyone. Never look up a tenant here.
      const update=/^\/install\/[a-f0-9]{64}\/(stable314\.bin|win314-[0-7]\.bin|Mesh-[0-9]+\.[0-9]+\.[0-9]+\.apk)$/.exec(path);
      if(update){
+       return officialUpdate(env,update[1],req.method,async()=>{
        const apk=update[1].endsWith('.apk');
        const file=await env.ASSETS.fetch(new Request(url.origin+'/'+(apk?'android39.bin':update[1]),{method:req.method}));
        if(!file.ok)return reject(404);
@@ -45,6 +47,7 @@ export default {
        if(apk)h.set('Content-Disposition','attachment; filename="Mesh-3.16.0.apk"');
        if(file.headers.has('Content-Length'))h.set('Content-Length',file.headers.get('Content-Length'));
        return new Response(file.body,{headers:h});
+       });
      }
    }
    const m=api.exec(path);if(!m)return reject(404);

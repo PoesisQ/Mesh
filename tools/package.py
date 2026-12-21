@@ -15,7 +15,7 @@ DIST = ROOT / "dist"
 OUT = DIST / "github"
 WEB = ROOT / "cloud" / "web"
 EXTENSION = "connect.html connect.js history311.js icon128.png icon16.png icon32.png icon48.png manifest.json runner.js site.js"
-RELAY = "README.md Start-Relay.cmd check-relay.mjs deploy.mjs worker.mjs wrangler.toml"
+RELAY = "README.md Start-Relay.cmd check-relay.mjs deploy.mjs worker.mjs channel.mjs wrangler.toml"
 
 
 def digest(path):

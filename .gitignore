@@ -1,5 +1,7 @@
 # Local state, invitations, signing credentials and output
 /.runtime/
+/cloud/updates/.runtime/
+**/.mesh-official-*.toml
 /dist/
 /reports/
 /cloud/web/

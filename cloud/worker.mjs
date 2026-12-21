@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { officialUpdate } from './channel.mjs';
 const id=/^[a-f0-9]{64}$/;
 const endpoint=/^\/mesh\/([0-9a-f]{64})\/([0-9a-f]{64})$/;
 const headers={'X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Referrer-Policy':'no-referrer',
@@ -15,6 +16,8 @@ export default {
      const id=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
      const dir='/install/'+id+'/';
      const part=u.pathname.startsWith(dir)&&u.pathname.slice(dir.length);
+     if(!part)return error(404);
+     return officialUpdate(env,part,request.method,async()=>{
      if(part&&/^(stable314|win314-[0-7])\.bin$/.test(part)){
        const asset=await env.ASSETS.fetch(new Request(u.origin+'/'+part,{method:request.method}));
        if(!asset.ok)return error(404);
@@ -31,6 +34,7 @@ export default {
      h.set('Content-Disposition','attachment; filename="Mesh-3.16.0.apk"');
      if(file.headers.has('content-length'))h.set('Content-Length',file.headers.get('content-length'));
      return new Response(file.body,{headers:h});
+     });
    }
    if(u.pathname==='/viewer398.html'){
      const file=await env.ASSETS.fetch(new Request(u.origin+'/viewer398',request));
