@@ -1,5 +1,11 @@
 # 验证记录与复验方法
 
+## 3.16.1 浏览器唤醒
+
+Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤回、已提交和回执不明、暂停、手动记录、冷启动、同一资料去重、失败重试和 Windows 启动参数。安装包自检、设置页保存与关闭、原有 160 次拖动、两种转发服务的本地测试及签名包读取也已通过。
+
+`wake316.py` 在临时目录依次启动两个 Edge 个人资料，关闭再打开目标资料。使用实际的扩展后台脚本和加密任务记录，将原生消息传输替换为隔离测试端口，核对收到的资料标识、原任务 ID 和待收件状态。不会打开真实网站、修改浏览器注册或向账号发送消息。启动窗口的最小化效果和电脑锁屏后的行为需要在对应系统另测。
+
 ## 3.16.0 的覆盖范围
 
 | 检查 | 本次得到的结果 | 证据的范围 |
@@ -22,10 +28,12 @@
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.16.0/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.16.1/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
+& $py -B tests/wake316.py
+& $py -B tests/wakeui316.py $bin
 node tests/worker315.cjs
 & $py -B tests/web315.py
 & $py -B tests/ui3151.py $bin
@@ -36,7 +44,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.16.0.exe $bin
+& $py -B tests/download.py dist/Mesh-3.16.1.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -47,7 +55,7 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.16.0.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.16.1.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
@@ -77,7 +85,7 @@ try {
 
 使用 Node 24 运行 `node tests/releases.mjs`。测试在内存数据库中执行，验证旧版保留、下载中切换、缺件、内容不符、签名错误、降级及自建回退。加 `--release` 检查本地 `dist/github`，加 `--github` 则从公开 GitHub 发行页下载正式包并验证重组结果。
 
-用 `python tests/check_updates.py --version 3.16.0` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
+用 `python tests/check_updates.py --version 3.16.1` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
 
 ## 改动后的最小复测
 

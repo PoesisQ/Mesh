@@ -6,6 +6,8 @@
 
 这就是 Mesh 要解决的事。每台电脑继续使用自己的文件、工具、账号和模型。Mesh 负责找到对应的对话，把选定的材料送过去，跟踪回复，让你知道下一步轮到谁。
 
+**出门前关了浏览器，也能继续交接。** 在 Windows 的「设置 → 自动唤醒浏览器」里为官网选择对应的 Chrome 或 Edge 个人资料。只要电脑保持登录、联网、不休眠，Mesh 在后台运行，遇到等收发的任务就会尝试打开对应的浏览器。[设置及排查方法](docs/网页收发.md#离线时自动打开浏览器)
+
 [下载 Windows x64 安装器](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Windows-x64.exe) · [下载 Android APK](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Android.apk) · [所有版本与校验值](https://github.com/PoesisQ/Mesh/releases) · [使用指南](docs/workflows.md) · [技术架构](docs/architecture.md)
 
 ![从 Codex 拖向 Gemini，选择要连接的两段对话](docs/images/workspace.png)

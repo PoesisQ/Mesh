@@ -15,7 +15,7 @@ partial class Kiwi {
     static bool desktop=true, removing;
     static Color Ink=Color.FromArgb(25,34,51), Muted=Color.FromArgb(78,90,110),
         Accent=Color.FromArgb(46,76,194), Paper=Color.FromArgb(248,249,252);
-    static readonly string VersionLabel="3.16.0";
+    static readonly string VersionLabel="3.16.1";
     bool busy, done, needsRuntime, preview;
     int percent;
     string detail="";

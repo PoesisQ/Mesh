@@ -13,7 +13,7 @@ using System.Runtime.InteropServices;
 partial class Kiwi:Form{
     static string Source=Application.ExecutablePath;
     static string SourceDir=Path.GetDirectoryName(Source);
-    static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FAM","Mesh-3.16.0");
+    static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FAM","Mesh-3.16.1");
     static string Link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Mesh.lnk");
     static Action<int> Progress;
     static bool staging,activating;
@@ -130,7 +130,7 @@ partial class Kiwi:Form{
                 // A later extension bundle can share the same desktop version.
                 // Keep an earlier verified install usable for rollback.
                 if(!dry && File.Exists(Target("Mesh-Connect.exe")) && Hash(Target("Mesh-Connect.exe"))!=Hash(Source)){
-                    Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FAM","Mesh-3.16.0-"+Hash(Source).Replace("-","").Substring(0,10));
+                    Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FAM","Mesh-3.16.1-"+Hash(Source).Replace("-","").Substring(0,10));
                 }
                 if(!dry&&!ValidRoot(Root))throw new IOException();
                 if(!dry)GuardRoot();
@@ -165,7 +165,7 @@ partial class Kiwi:Form{
                     dynamic sh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic link=sh.CreateShortcut(Link);
                     if((!File.Exists(Link)&&desktop)||String.Equals(Path.GetFileName((string)link.TargetPath),"Mesh.exe",StringComparison.OrdinalIgnoreCase)){
-                        link.TargetPath=app;link.WorkingDirectory=Root;link.IconLocation=Target("Mesh.ico")+",0";link.Arguments="";link.Description="Mesh 3.16.0";link.Save();
+                        link.TargetPath=app;link.WorkingDirectory=Root;link.IconLocation=Target("Mesh.ico")+",0";link.Arguments="";link.Description="Mesh 3.16.1";link.Save();
                     }
                 }catch{}
                 // Follow the owner's existing Mesh startup choice across side-by-side upgrades.

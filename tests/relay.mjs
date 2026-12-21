@@ -35,7 +35,7 @@ try {
   assert.equal((await get('/stable314.bin')).status,404);
   if(existsSync('web/stable314.bin')){
     const folder='/install/'+digest('Kiwi-Android-39:'+room)+'/';
-    const r=await get(folder+'Mesh-3.16.0.apk');
+    const r=await get(folder+'Mesh-3.16.1.apk');
     assert.equal(r.status,200);
     assert.equal(r.headers.get('Content-Type'),'application/vnd.android.package-archive');
     assert.equal(digest(Buffer.from(await r.arrayBuffer())),digest(readFileSync('web/android39.bin')));

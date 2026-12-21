@@ -11,7 +11,7 @@
 
 ## 实现
 
-- [AndroidManifest.xml](AndroidManifest.xml) 标识 `dev.meshdesk.kiwi`，版本 3.16.0 / 3154，最低 API 26，目标 API 36。使用当前系统 WebView，网络和加密能力还受实际 WebView 版本影响。
+- [AndroidManifest.xml](AndroidManifest.xml) 标识 `dev.meshdesk.kiwi`，版本 3.16.1 / 3161，最低 API 26，目标 API 36。使用当前系统 WebView，网络和加密能力还受实际 WebView 版本影响。
 - [Kiwi.java](Kiwi.java) 托管本地资源、处理返回手势和原生文件交互。[android39.js](android39.js) 在应用环境中连接这些能力。网页和应用各自保留身份。Android 使用 `appassets.androidplatform.net` 的本地资源来源，界面来自 APK。
 - [Finder.java](Finder.java) 使用 ZXing 识别相机或图片中的二维码。相机是可选能力，不影响粘贴邀请。无须为下载应用授予读取全部目录的权限。
 - [Upgrade314.java](Upgrade314.java) 读取已配置服务的签名更新信息，检查版本、摘要、包名和签名身份，通过 Android PackageInstaller 请求安装。系统可能要求你确认，遇到不同签名不要先把旧应用卸载。

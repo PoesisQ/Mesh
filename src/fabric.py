@@ -194,7 +194,7 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.0')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.1')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)

@@ -404,6 +404,64 @@ function guest38(){
     pin.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)go.click()})
  })
 }
+async function wakeSettings(){
+ const call=a=>api({op:'browserWake',...a});
+ const statuses={online:'插件在线',idle:'等有任务时唤醒',off:'未开启',pending:'等待唤醒',opening:'正在等插件连接',
+   unanswered:'插件未响应，请检查个人资料和扩展。',missing:'找不到这个个人资料，请重新选择。',failed:'没能启动浏览器。'};
+ const first=await call({});
+ panel('自动唤醒浏览器',d=>{
+   d.append(dim('网页有任务、插件离线时，Mesh 会尝试最小化打开对应的浏览器。电脑需保持登录和唤醒。'));
+   const list=div();d.append(list);
+   let busy=false,latest=first;
+   function paint(info){
+     latest=info;
+     list.replaceChildren();
+     if(!info.profiles.length)list.append(empty('先在浏览器扩展里连接一段官网对话。'));
+     for(const r of info.profiles){
+       const options=[['','不自动打开'],...info.choices.map(t=>[t.key,t.label])];
+       if(r.target&&!info.choices.some(t=>t.key===r.target))options.push([r.target,'已找不到该个人资料']);
+       const picker=select(options,r.target);
+       const save=btn('保存',()=>change({cmd:'set',profile:r.profile,target:picker.value}),'primary');
+       const status=dim(statuses[r.state]);
+       const retry=btn('重新唤醒',()=>change({cmd:'retry',profile:r.profile}),'link');
+       const sync=value=>{
+         status.textContent=statuses[value.state];
+         retry.hidden=!(value.target&&value.pending&&['unanswered','failed'].includes(value.state));
+       };
+       sync(r);picker.syncWake=sync;picker.dataset.wake=r.profile;
+       list.append(head(r.sites.join(' / ')),el('small','preview',r.example),field('浏览器个人资料',picker),bar(status,save),retry)
+     }
+   }
+   async function change(action){
+     if(busy)return;
+     busy=true;
+     try{
+       const next=await call(action);
+       if(!list.isConnected)return;
+       const updated=next.profiles.find(r=>r.profile===action.profile);
+       if(!updated){paint(next);return}
+       latest=next;
+       list.querySelector('[data-wake="'+action.profile+'"]')?.syncWake(updated);
+       tip(action.cmd==='retry'?'正在唤醒':action.target?'已开启自动唤醒':'已关闭自动唤醒')
+     }catch(e){
+       tip(({WAKE_MISSING:'个人资料已变更，请刷新。',WAKE_DUPLICATE:'这个个人资料已绑定其他扩展。'})[e.message]||message(e))
+     }finally{busy=false}
+   }
+   paint(first);
+   d.append(btn('刷新',async()=>{const next=await call({});if(list.isConnected)paint(next)},'link'));
+   const timer=setInterval(async()=>{
+     if(busy||!list.isConnected||!latest.profiles.some(r=>r.pending))return;
+     const before=latest;
+     try{
+       const next=await call({});
+       if(before!==latest||busy||!list.isConnected)return;
+       latest=next;
+       for(const r of next.profiles)list.querySelector('[data-wake="'+r.profile+'"]')?.syncWake(r)
+     }catch{}
+   },5000);
+   clean.push(()=>clearInterval(timer))
+ })
+}
 function preferences38(d){
  const deviceName=bar(el('h3','',state.name),badge(state.live?'在线':'本机'));
  const tones=select(Object.entries(themeNames38),mode38);
@@ -415,15 +473,18 @@ function preferences38(d){
    d.append(field('设备名称',name),btn('保存',()=>act({op:'rename',name:name.value}),'primary'),dim(window.kiwiAndroid39?'卸载应用会移除配对和未另存的文件。':'清除浏览器数据会移除这台设备上的文件。'))
  }else{
    const group=(...buttons)=>el('div','group38',...buttons);
-   d.append(head('助手与项目'),group(btn('所有项目',()=>library36('')),btn('自动接入',settings36),btn('执行设置',()=>owner34Page())),head('设备与网页'),group(btn('添加设备',connection38),btn('官网发送权限',routes34),btn('网页交接记录',jobs32)));
+   const webGroup=group(btn('添加设备',connection38),btn('官网发送权限',routes34));
+   if(state.browserWake)webGroup.append(btn('自动唤醒浏览器',wakeSettings));
+   webGroup.append(btn('网页交接记录',jobs32));
+   d.append(head('助手与项目'),group(btn('所有项目',()=>library36('')),btn('自动接入',settings36),btn('执行设置',()=>owner34Page())),head('设备与网页'),webGroup);
    if(state.kind&&!state.live)d.append(btn('重新连接',()=>act({op:'retry'},'正在连接')));
    const more=el('details','',el('summary','','更多设置'),group(btn('原生对话',directory34),btn('导入旧对话',oldList),btn('中转 API',routeSettings),btn('重新检测',()=>act({op:'refresh'},'正在检测'))),status33(),group(btn(state.kind?'切换网格':'连接设备',setupRoom),btn('看操作视频',video31)));
    for(let [k,x]of Object.entries(state.me.errors))more.append(dim(label[k]+' · '+message(x)));
    d.append(more);login33(d)
  }
- if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.16.0'));
+ if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.16.1'));
  if(state.kind)d.append(btn('退出并忘记网格',()=>ask('忘记这个网格','将清除本机的配对和授权。','退出网格',()=>act({op:'leave'},'已退出')),'danger'));
- if(privateLocal())d.append(bar(el('small','','Mesh 3.16.0 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
+ if(privateLocal())d.append(bar(el('small','','Mesh 3.16.1 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
     blocked=true;try{await api({op:'exit'})}catch{}close();main.replaceChildren(empty('已退出。双击 Mesh 可重新打开。'));document.querySelector('header').hidden=true;app38?.postMessage?.('close')
  }),'link')))
 }

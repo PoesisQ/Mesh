@@ -11,20 +11,26 @@ class Automation:
         self.routes=self.node.data.setdefault('routes34',{})
         self.heartbeat={};self.progress={};self.stop={};self.builds={};self.checks396={}
         self.followers310={};self.turns315={}
+        self.wake=None
         jobs.automatic=self
         from webread311 import Reader
         self.reader311=Reader(self)
     @staticmethod
     def peers396(r):
         return r.get('peers396',[r['peer']] if r.get('peer') else [])
+    def fresh397(self,p):
+        # Remember the last confirmed capability only for opted-in profiles.
+        # The delivery lane still requires a fresh poll from a capable extension.
+        if p in self.builds:return self.builds[p]>=3970
+        return bool(self.wake and self.wake.bindings.get(p,{}).get('fresh'))
     def summary(self,peer=None):
         routes=[]
         for k,r in self.routes.items():
             live=self.heartbeat.get(r['profile'],0)>now()-40
             if peer:
                 if not (r['enabled'] and peer in self.peers396(r)):continue
-                routes.append(dict(read3102=peer in r.get('readers3102',[]),url=r['url'] if peer in r.get('readers3102',[]) else '',current396=True,newOnly397=bool(r.get('newOnly397')),fresh397=self.builds.get(r['profile'],0)>=3970,detected396=r.get('detected396',[]),id=k,title=r['title'],site=r['site'],online=live,model=r.get('model',''),effort=r.get('effort',''),sheetModel35=r.get('sheetModel35',''),sheetEffort35=r.get('sheetEffort35','')))
-            else:routes.append(dict(r,fresh397=self.builds.get(r['profile'],0)>=3970,online=live,build=self.builds.get(r['profile'],0)))
+                routes.append(dict(read3102=peer in r.get('readers3102',[]),url=r['url'] if peer in r.get('readers3102',[]) else '',current396=True,newOnly397=bool(r.get('newOnly397')),fresh397=self.fresh397(r['profile']),detected396=r.get('detected396',[]),id=k,title=r['title'],site=r['site'],online=live,model=r.get('model',''),effort=r.get('effort',''),sheetModel35=r.get('sheetModel35',''),sheetEffort35=r.get('sheetEffort35','')))
+            else:routes.append(dict(r,fresh397=self.fresh397(r['profile']),online=live,build=self.builds.get(r['profile'],0)))
         return routes
     def route(self,url):return next((r for r in self.routes.values() if r['url']==url and r['enabled']),None)
     def bind(self,p):
@@ -235,7 +241,7 @@ class Automation:
         elif row['phase']=='after397':
             hint='等助手交付本轮成果'
         elif self.heartbeat.get(p,0)<now()-40:
-            hint='等浏览器插件上线'
+            hint=self.wake.hint(p) if self.wake and self.wake.eligible(row) else '等浏览器插件上线'
         elif row.get('new397') and self.builds.get(p,0)<3970:hint='浏览器插件需要更新'
         elif q and q[0]['id']!=k:
             head=q[0]

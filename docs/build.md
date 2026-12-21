@@ -33,7 +33,7 @@ $env:PYTHONPATH = (Resolve-Path src).Path
 ```powershell
 $env:MESH_BUILD_PY = $py
 .\build39.ps1
-$package = (Resolve-Path 'dist/Mesh-3.16.0.exe').Path
+$package = (Resolve-Path 'dist/Mesh-3.16.1.exe').Path
 $result = Start-Process -FilePath $package -ArgumentList '--check' -Wait -PassThru -WindowStyle Hidden
 if ($result.ExitCode -ne 0) { throw "Installer self-check failed" }
 .\tests\installer.ps1
@@ -50,7 +50,7 @@ $sdk = $env:ANDROID_SDK_ROOT
 if (-not $sdk) { throw 'Set ANDROID_SDK_ROOT to the Android SDK directory' }
 $sign = Join-Path $env:LOCALAPPDATA 'Mesh-Dev\Signing'
 .\android\build.ps1 -sdk $sdk -sign $sign
-& java -jar "$sdk/build-tools/36.0.0/lib/apksigner.jar" verify --verbose --print-certs dist/Mesh-3.16.0.apk
+& java -jar "$sdk/build-tools/36.0.0/lib/apksigner.jar" verify --verbose --print-certs dist/Mesh-3.16.1.apk
 ```
 
 首次开发构建会在指定的独立签名目录准备 `Kiwi.p12` 和 Windows 当前用户保护的 `Kiwi.dpapi`。保留自己的签名材料，永远不要放进仓库、网盘分享包或截图。开发签名和发布签名不同，不能直接覆盖已有正式安装。测试请使用独立模拟器。发布方还应保留应用 ID 与签名身份，递增 `versionCode`。
@@ -88,7 +88,7 @@ node tests/managed316.mjs
 6. [官方更新服务](../cloud/updates/README.md)会自行发现稳定版并同步，通常在下一个 5 分钟周期内开始。运行 `node tests/releases.mjs --github` 和 `python tests/check_updates.py --desktop` 核对 GitHub、公共通道及本机已连接的通道。三处核对一致后再通知用户。今后更新服务端程序时，按官方部署说明保留更新绑定。独立自建部署不受影响。
 
 ```powershell
-& $py -B release314.py --publish --version 3.16.0
+& $py -B release314.py --publish --version 3.16.1
 & $py -B tools/package.py
 Expand-Archive -LiteralPath dist/github/Mesh-Relay.zip -DestinationPath .runtime/release-check
 .\.runtime\release-check\Start-Relay.cmd --dry-run

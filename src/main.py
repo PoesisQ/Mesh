@@ -41,6 +41,9 @@ class Server:
         self.transfer38=desktop38.Transfer(self);self.n=node;self.secret=secrets.token_hex(32);self.stop=asyncio.Event()
         self.origin='';self.stamp=uid();self.tasks=set();self.jobs=webjobs.Jobs(node);self.auto=automation34.Automation(self.jobs);node.auto=self.auto;node.shared=shared34.Router(node);node.bridge=bridge35.Bridge(node)
         self.installed=os.name=='nt' and getattr(sys,'frozen',False) and node.root==choose_home().resolve()
+        if os.name=='nt':
+            from browserwake import BrowserWake
+            self.auto.wake=BrowserWake(self.auto)
         node.dsh312=dsh312.Manager(node);self.upgrades=upgrade314.Updater(self)
         node.pending37={};node.sources37={}
         node.index36=catalog36.Index(node);node.windows36=window36.Windows(node)
@@ -49,6 +52,9 @@ class Server:
     async def action(self,a):
         n=self.n;op=a['op'];who=a.get('to','')
         if op=='upgrade314':return await self.upgrades.command(a)
+        if op=='browserWake':
+            check(self.auto.wake and not who,'DESKTOP_ONLY')
+            return await self.auto.wake.command(a)
         if op=='host312':return await n.dsh312.local(a)
         if op=='dsh312':
             if not who:return await n.dsh312.command(a['data'])
@@ -105,7 +111,7 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.0',appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.1',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -355,6 +361,7 @@ class Server:
                 await n.discover()
                 n.dsh312.runs313.recover()
             self.task(recover313());self.task(n.watch_loop());self.task(parcels.ingest_loop(n));self.task(self.jobs.run());self.task(self.auto.run());self.task(shared34.refresh(n))
+            if self.auto.wake:self.task(self.auto.wake.run())
             url=self.origin+'/#desk-'+self.secret
             replace_file(marker,url.encode())
             if self.installed:

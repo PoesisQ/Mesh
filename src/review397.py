@@ -79,7 +79,7 @@ def configure(auto,r,a,out,files):
     if not (a.get('new397') or a.get('review397') or a.get('_next397')):return files
     check(r['enabled'] and out.get('auto')==r['id'],'REVOKED')
     if a.get('new397'):
-        check(auto.builds.get(r['profile'],0)>=3970,'EXTENSION397')
+        check(auto.fresh397(r['profile']),'EXTENSION397')
         out.update(new397=True,url=home(r['site'],r['url']),parent397=r['id'],names34=[],fetch34=bool(a.get('fetch397',True)))
     if a.get('_next397'):
         out.update(a['_next397'])

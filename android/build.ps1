@@ -49,5 +49,5 @@ try{
 }finally{Remove-Item Env:KIWI_SIGN39 -ErrorAction SilentlyContinue}
 & java -jar "$bt/lib/apksigner.jar" verify --verbose --print-certs "$out/signed.apk"
 if($LASTEXITCODE){throw 'signature'}
-Copy-Item -LiteralPath "$out/signed.apk" -Destination dist/Mesh-3.16.0.apk -Force
-Get-FileHash dist/Mesh-3.16.0.apk
+Copy-Item -LiteralPath "$out/signed.apk" -Destination dist/Mesh-3.16.1.apk -Force
+Get-FileHash dist/Mesh-3.16.1.apk
