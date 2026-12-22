@@ -15,7 +15,7 @@ def by_text(text,count=6):
 
 async def run(exe,groups=None):
     assert os.environ.get('MESH_DISPOSABLE_AVD')=='yes' and serial=='emulator-5584'
-    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.1' in shell('dumpsys','package',pkg)
+    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.2' in shell('dumpsys','package',pkg)
     shell('pm','clear',pkg)
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('wm','dismiss-keyguard')
@@ -86,7 +86,7 @@ async def run(exe,groups=None):
             labels=[item[0] for item in ui() if item[0]]
             print('After tap',[(s[:17]) for s in labels if 'Codex' in s or '对话' in s][:6],flush=True)
             assert '连接两段对话' not in labels and any('Codex' in s for s in labels)
-            print('Android 3.16.1 PASS',flush=True)
+            print('Android 3.16.2 PASS',flush=True)
         finally:
             shell('am','force-stop',pkg)
             if port:invoke('reverse','--remove',port)

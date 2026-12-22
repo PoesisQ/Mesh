@@ -44,7 +44,7 @@ export default {
        if(!file.ok)return reject(404);
        const h=new Headers(headers);
        h.set('Content-Type',apk?'application/vnd.android.package-archive':'application/octet-stream');
-       if(apk)h.set('Content-Disposition','attachment; filename="Mesh-3.16.1.apk"');
+       if(apk)h.set('Content-Disposition','attachment; filename="Mesh-3.16.2.apk"');
        if(file.headers.has('Content-Length'))h.set('Content-Length',file.headers.get('Content-Length'));
        return new Response(file.body,{headers:h});
        });

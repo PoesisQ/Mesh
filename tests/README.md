@@ -1,5 +1,15 @@
 # 验证记录与复验方法
 
+## 3.16.2 长任务进展与消息时间
+
+运行 Python 回归时会包括 [test_progress316.py](test_progress316.py)。它检查追加、截断、跨行与半个 UTF-8 字符、回合切换、末尾流式刷新、旧消息时间匹配，以及进展与正式回复的分离。
+
+用已打包的核心运行 [ui3162.py](ui3162.py)。它在独立工作台测试 1180、390 和 320 像素三种宽度，检查进展展开和跳转、消息时间、等待接手、旧消息滚动位置和异步排版。官网时间使用离线页面样本，检查不会把正文里的日期放在作者旁边。
+
+另有一项可选的 [Android 实验](avd3162.py)。先按下文准备一次性只读模拟器，安装同版本 APK，设置 MESH_DISPOSABLE_AVD 为 yes，并将 MESH_CHECK_THREAD 设为**愿意在模拟器上显示、当前持续有新操作的 Codex 对话 ID**。用打包的核心路径作唯一参数运行脚本。它仅在回环地址建立临时配对，单独分享该对话的阅读权，核对自动增长的操作数、时间和可展开的进展。脚本不向模型发送问题。验证结束后关闭一次性模拟器，丢弃包含对话的临时状态。
+
+本次回归通过 170 项 Python 检查、13 个扩展后台场景、两个网站的页面样本和三种布局。Windows 核心与 Android 16 模拟器分别使用实际发布文件，读取一条运行中的对话，核对进展变化和时间。另读取一条已结束的长任务确认进展收起。未在实体手机或蜂窝网络复验本次变更。
+
 ## 3.16.1 浏览器唤醒
 
 Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤回、已提交和回执不明、暂停、手动记录、冷启动、同一资料去重、失败重试和 Windows 启动参数。安装包自检、设置页保存与关闭、原有 160 次拖动、两种转发服务的本地测试及签名包读取也已通过。
@@ -28,7 +38,7 @@ Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤�
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.16.1/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.16.2/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
@@ -44,7 +54,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.16.1.exe $bin
+& $py -B tests/download.py dist/Mesh-3.16.2.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -55,7 +65,7 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.16.1.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.16.2.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
@@ -85,7 +95,7 @@ try {
 
 使用 Node 24 运行 `node tests/releases.mjs`。测试在内存数据库中执行，验证旧版保留、下载中切换、缺件、内容不符、签名错误、降级及自建回退。加 `--release` 检查本地 `dist/github`，加 `--github` 则从公开 GitHub 发行页下载正式包并验证重组结果。
 
-用 `python tests/check_updates.py --version 3.16.1` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
+用 `python tests/check_updates.py --version 3.16.2` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
 
 ## 改动后的最小复测
 

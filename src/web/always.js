@@ -115,7 +115,7 @@ async function older34(query,offset=0){
  panel(data.partial?'原始消息':'原始消息 · 共 '+data.total+' 条',d=>{
    if(data.more)d.append(btn('查看更早的消息',()=>older34(query,data.offset)));
    const source=data.refPage?{...getThread(query.to||'',query.cid),cid:query.cid,id:query.to||'',refPage:data.refPage}:null;
-   for(const x of data.rows)d.append(el('div','utterance',el('small','',x.role==='agent'?'助手':'你'),el('div','bodyText',rawLinks391(x.text,source))))
+   for(const x of data.rows)d.append(el('div','utterance',el('small','',x.role==='agent'?'助手':'你',messageTime316(x.at)),el('div','bodyText',rawLinks391(x.text,source))))
  })
 }
 function directory34(to="",first=""){

@@ -1,6 +1,6 @@
 {
   "name": "Mesh · 官网执行",
-  "version": "3.15.2",
+  "version": "3.15.3",
   "manifest_version": 3,
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA+fh4hI3O1SPoxd1/3HMxjrjC+zucGHlPMhWB3toTH1fLA0DIf6M04TFzvPIv0fLw5KPc032IVjTJzbEj91NlqUF7vzoQyncDERxxC/P1RWbXn2Z8y+Dg+OmFnnUINMzSVXlgihaJaDdMP07Nk3lTFX59Ly5zbFhGCGkqylCbfkQ8L90sZJaSCb34PCpPKhglGC/L1Hlg4rre0nSIo8ASEpwlyzgHE91lKi3oEDAiUBnRUac6A5vnQwD9vCsaKEnNAfJiYb2FXw+/b7qM9pG/xOYHnHOHq8Tz2G4IUnKE2Kk39JPOBuYS8STycEhpFtEblXIwmnyxzg2Uf42TqToalwIDAQAB",
   "description": "读取官网会话，按指定路线发送材料和取回回复。",

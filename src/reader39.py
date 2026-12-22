@@ -12,7 +12,7 @@ def installation(node):
     end=(node.conf or {}).get('url','')
     check(end.startswith('wss://') and not node.conf.get('pin'),'ADDRESS')
     slug=hashlib.sha256(('Kiwi-Android-39:'+node.provision()['room']).encode()).hexdigest()
-    return 'https://'+end[6:].rstrip('/')+'/install/'+slug+'/Mesh-3.16.1.apk'
+    return 'https://'+end[6:].rstrip('/')+'/install/'+slug+'/Mesh-3.16.2.apk'
 
 def decode(target):
     p=unquote(target).replace('\\','/')

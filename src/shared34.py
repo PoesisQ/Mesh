@@ -300,6 +300,10 @@ async def refresh(n):
             live=last.get('status')=='inProgress'
             turn=last.get('id') if live else None
             rows=bounded(native.final_rows(t,True),180000)
+            import turnlog
+            rows=turnlog.hydrate(rows,c['rows'])
+            if c['rows']!=rows and [(r['role'],r['text']) for r in rows]==[(r['role'],r['text']) for r in c['rows']]:
+                c['rows']=rows;n.changed()
             if not c.get('model') and t.get('model'):c.update(model=t['model'],effort=t.get('reasoningEffort'))
             import decisions395
             changed='async395'in t and decisions395.sync395(c,t['async395'])

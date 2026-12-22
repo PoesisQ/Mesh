@@ -168,17 +168,22 @@ class Reader:
                 key=ident(profile,v['url']);msgs=v['messages']
                 check(type(msgs)is list and 0<len(msgs)<=6000 and len(encode(msgs))<14000000,'LIMIT311')
                 clean=[]
+                import turnlog
                 for m in msgs:
                     check(m['role'] in ('assistant','user'),'INVALID')
-                    clean.append(dict(role=m['role'],text=safe_text(m['text'],1400000),files=[safe_text(n,200)for n in m.get('files',[])[:40]]))
+                    clean.append(turnlog.timed(dict(role=m['role'],text=safe_text(m['text'],1400000),files=[safe_text(n,200)for n in m.get('files',[])[:40]]),m.get('at')))
                 doc=dict(id=key,url=x['url'],messages=clean,at=now(),busy=bool(v.get('busy')),partial=bool(v.get('partial')))
                 # A refresh that only renders the tail must not discard already verified older text.
                 if doc['partial'] and (self.n.root/fname(key)).exists():
                     prior=json.loads(self.v.get(fname(key)))
                     old=prior['messages']
                     if prior['url']==x['url'] and len(clean)>1 and len(old)>len(clean):
-                        hits=[i for i in range(len(old)-1) if old[i:i+2]==clean[:2]]
-                        if len(hits)==1 and old[hits[0]:]==clean[:len(old)-hits[0]]:
+                        def content(msgs):return [(m['role'],m['text'],m.get('files',[])) for m in msgs]
+                        before,after=content(old),content(clean)
+                        hits=[i for i in range(len(old)-1) if before[i:i+2]==after[:2]]
+                        if len(hits)==1 and before[hits[0]:]==after[:len(old)-hits[0]]:
+                            for a,b in zip(old[hits[0]:],clean):
+                                if a.get('at'):b.setdefault('at',a['at'])
                             doc.update(messages=old[:hits[0]]+clean,partial=prior['partial'])
                 r=dict(self.rows.get(key,{}))
                 r.update(id=key,site=site,profile=profile,url=x['url'],title=safe_text(v.get('title')or r.get('title')or site,220),changed=doc['at'],count=len(doc['messages']),partial=doc['partial'])

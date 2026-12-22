@@ -304,9 +304,9 @@ function rawLinks391(text,t){
 function message39(r,t){
  let mine=r.role==='user';
  const box=el('section','utterance'+(mine?' mine':''));
- let head=el('div','who39',mine?null:icon36(t.agent),el('small','',mine?'你':t.agent),action39('copy','复制这条消息',()=>copy39(r.text)));
+ let head=el('div','who39',mine?null:icon36(t.agent),el('small','',mine?'你':t.agent),messageTime316(r.at),action39('copy','复制这条消息',()=>copy39(r.text)));
  const content=el('div','bodyText',mine?rawLinks391(r.text,t):readable(r.text,t));
- box.append(head,content);box.text39=r.text;box.role39=r.role;
+ box.append(head,content);box.text39=r.text;box.role39=r.role;box.at316=r.at;
  if(mine&&r.text.length>650){
    box.classList.add('clamp39');
    const b=btn('展开全文',()=>{let short=box.classList.toggle('clamp39');b.textContent=short?'展开全文':'收起'},'link fold39');box.append(b)

@@ -48,6 +48,33 @@ body .who39 .ink38,body .head39 .ink38{width:17px;height:17px}
 body .utterance .bodyText{font-size:16px;line-height:1.82;white-space:normal;letter-spacing:0;font-weight:410}
 body .utterance:not(.mine) .bodyText{padding-left:29px;max-width:790px}
 .raw39,.active3 .bodyText{white-space:pre-wrap!important;overflow-wrap:anywhere}
+.time316{font-size:12px;line-height:1.4;font-weight:450;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap;color:var(--muted)}
+.mine .time316,.turn311 .time316,.tool312 .time316,small .time316{margin-inline-start:8px}
+.msg .time316{display:block;margin-bottom:4px}
+.messages3 .progress316{margin:20px 0 0;background:transparent;border:0;padding:0;min-width:0}
+.messages3 .progress316.live316{padding:4px 16px 12px;background:color-mix(in srgb,var(--soft) 61%,var(--bg));border-radius:19px}
+.progress316>summary{cursor:pointer;list-style:none;outline-offset:3px;border-radius:8px}
+.progress316>summary::-webkit-details-marker{display:none}
+.cap316,.mark316{display:flex;align-items:center;gap:9px;color:var(--muted);line-height:1.5;font-size:13px}
+.cap316{min-height:40px}
+.cap316 strong{font-weight:560}
+.since316:not(:empty){font-size:12px;font-variant-numeric:tabular-nums}
+.since316:not(:empty):before{content:"· ";margin-right:3px}
+.since316:empty{display:none}
+.live316 .cap316 strong{color:var(--blue)}
+.cap316:after{content:"";width:7px;height:7px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:-4px 5px 0 auto}
+.progress316[open] .cap316:after{transform:rotate(225deg);margin-top:4px}
+.brief316,.step316{font-size:14px;color:var(--ink);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.recent316{margin-top:5px;font-size:12px;color:var(--muted)}
+.progress316[open] .brief316{display:none}
+.step316,.mark316{padding:7px 0}
+.step316{display:flex;gap:12px;align-items:baseline}
+.detail316 .time316{flex:none}
+.detail316{border-top:1px solid color-mix(in srgb,var(--muted) 18%,transparent);padding:4px 0}
+@media(max-width:540px){
+ .step316{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+ .time316{font-size:11.5px}
+}
 .mine.clamp39 .raw39{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
 body .mine .fold39{padding:0;min-height:32px;font-size:14px}
 .prose39{min-width:0;max-width:100%;line-height:1.82;white-space:normal;overflow-wrap:anywhere}
@@ -149,6 +176,7 @@ body #inside>button:not(.entry,.item3,.action394,.plain39,.circle,[hidden]){
 body #main .threadTools:has(.phase394){padding-inline-start:0;gap:8px;flex-wrap:wrap}
 body #main .threadTools .phase394{order:-5;margin-right:auto;display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:550;color:var(--muted);padding-inline:4px;min-height:40px}
 .phase394:before{content:"";width:7px;height:7px;background:var(--blue);border-radius:50%}
+body #main .threadTools .jump316{color:var(--blue);background:transparent}
 body #main .threadTools :is(button.danger,button.primary,button.tiny){padding:9px 16px;min-height:42px;font-size:14px}
 body #main .threadTools .model3{padding:8px 16px;gap:10px;min-height:42px}
 body #main .threadTools .model3:after{margin:0;line-height:1}

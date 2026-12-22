@@ -163,7 +163,7 @@ window.pocket = async function (invitation) {
    if(ready(c)&&kind==='sync'){
      let asks=[];
      for(let q of c.pending.values()){if(q.accepted)continue;if((q.body35||q.op==='file'||q.attachments?.length)&&asks.length)break;asks.push(await outgoing35(c,q));if(q.body35||q.op==='file'||q.attachments?.length||asks.length===10)break}
-     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.16.1":"Web 3.16.1",supportsIndex392:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
+     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.16.2":"Web 3.16.2",supportsIndex392:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
    }
    const frame=await seal(c.tx,d,h);
    if(ws.readyState===1)ws.send(c.pub+'|'+h+'|'+frame)

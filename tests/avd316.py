@@ -19,7 +19,7 @@ def pick():
 async def run(exe):
     assert os.environ.get('MESH_DISPOSABLE_AVD')=='yes' and serial=='emulator-5584'
     assert os.environ.get('MESH_HOSTED_TEST')=='yes'
-    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.1' in shell('dumpsys','package',pkg)
+    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.2' in shell('dumpsys','package',pkg)
     shell('pm','clear',pkg)
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('wm','dismiss-keyguard')

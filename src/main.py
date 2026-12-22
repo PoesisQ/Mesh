@@ -45,7 +45,7 @@ class Server:
             from browserwake import BrowserWake
             self.auto.wake=BrowserWake(self.auto)
         node.dsh312=dsh312.Manager(node);self.upgrades=upgrade314.Updater(self)
-        node.pending37={};node.sources37={}
+        node.pending37={};node.sources37={};node.turnlogs={};node.starts316={}
         node.index36=catalog36.Index(node);node.windows36=window36.Windows(node)
     def task(self,c):
         t=asyncio.create_task(c);self.tasks.add(t);t.add_done_callback(self.tasks.discard)
@@ -111,7 +111,7 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.1',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.2',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -355,6 +355,9 @@ class Server:
                 except Exception as e:n.error=safe_error(e)
             import ownership37
             self.task(ownership37.monitor(n))
+            import turnlog
+            self.task(turnlog.monitor(n))
+            self.task(turnlog.backfill(n))
             import decisions395
             self.task(decisions395.reconcile3102(n))
             async def recover313():

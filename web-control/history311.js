@@ -169,7 +169,11 @@ function readWeb311(op,site,expected,walk){
     if(!text)continue;
     const labels=[...new Set(list('button[aria-label],a[download],.file-name,.attachment-name',turn)
        .map(x=>citationName(x)||norm(x.getAttribute('download')||x.getAttribute('aria-label')||x.innerText)).filter(x=>x.length<200&&ext311.test(x)))].slice(0,40);
-    messages.push({role:user?'user':'assistant',text,files:labels})
+    // Only accept message metadata. A date inside the answer is not its send time.
+    const stamp=turn.getAttribute('data-message-timestamp')||turn.getAttribute('data-created-at')||
+       turn.querySelector(':scope > time[datetime],:scope > header time[datetime],:scope > footer time[datetime]')?.dateTime;
+    const at=stamp&&(/^\d{10}(?:\d{3})?$/.test(stamp)||/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(stamp))?stamp:null;
+    messages.push({role:user?'user':'assistant',text,files:labels,...(at?{at}:{})})
  }
  const busy=!!list('button[data-testid="stop-button"],button[aria-label*="Stop response"],button[aria-label*="停止回答"],button[aria-label*="停止生成"]').length;
  let more=false,position=0,meta=[];

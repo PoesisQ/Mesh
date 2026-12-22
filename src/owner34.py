@@ -1,6 +1,7 @@
 """Execution settings owned by the local user. Remote clients can address only grants."""
 from pathlib import Path
 import asyncio,threading,queue,time,contextlib,os,hashlib
+import turnlog
 from native import Problem,check
 from wire import uid,now
 import bridge35,history37,ownership37,decisions395
@@ -51,6 +52,14 @@ class Control:
         self.seconds=prefs(owner).get('seconds',0)
         self.inputs=queue.Queue();self.turn=None;self.inbox=decisions395.Inbox(self)
         self.async395=None;self.inputsDone=[];self.actions=[];self.closed=False;self.loop=asyncio.get_running_loop()
+        self.submitted316=int(time.time());self.inputsAt316=[];self.public316={}
+    def report316(self,kind,text=''):
+        at=int(time.time())
+        def apply():
+            if self.closed:return
+            turnlog.record(self.public316,kind,at,text)
+            self.owner.changed()
+        self.loop.call_soon_threadsafe(apply)
     def is_set(self):return self.cancel.is_set()
     def set(self):self.cancel.set()
     def notify(self):
@@ -95,7 +104,7 @@ class Control:
             message,ticket=self.inputs.get_nowait()
             try:
                 q.call(method,params(message),timeout=14,on_event=event)
-                self.inputsDone.append(message);ticket.put('accepted')
+                self.inputsAt316.append(int(time.time()));self.inputsDone.append(message);ticket.put('accepted')
             except Problem as e:ticket.put(str(e))
 def runtime(n,cid):
     j=n.jobs.get(n.locks.get(cid))

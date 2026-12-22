@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
-if(Test-Path -LiteralPath 'dist/Mesh-3.16.1'){throw 'The folder dist/Mesh-3.16.1 already exists. Choose a clean checkout or move the previous output.'}
+if(Test-Path -LiteralPath 'dist/Mesh-3.16.2'){throw 'The folder dist/Mesh-3.16.2 already exists. Choose a clean checkout or move the previous output.'}
 $py=if($env:MESH_BUILD_PY){$env:MESH_BUILD_PY}else{(Resolve-Path -LiteralPath '.runtime/env/Scripts/python.exe').Path}
 $env:PYTHONPATH=(Resolve-Path src).Path
 $env:PYTHONUTF8='1'
@@ -43,7 +43,7 @@ Get-Item "$p/app/Mesh-Core.exe"|Select-Object Length,Name
 $ErrorActionPreference='Stop'
 $parent=Join-Path $PWD 'dist'
 if(!(Test-Path -LiteralPath $parent)){New-Item -ItemType Directory -Path $parent|Out-Null}
-$dest=Join-Path $parent 'Mesh-3.16.1'
+$dest=Join-Path $parent 'Mesh-3.16.2'
 if(!(Test-Path -LiteralPath $dest)){New-Item -ItemType Directory -Path $dest|Out-Null}
 foreach($f in @('Mesh-Guide.mp4','Mesh-Guide.srt')){
  Copy-Item -LiteralPath "media/$f" -Destination $dest -Force
@@ -66,12 +66,12 @@ foreach($f in @('WebView2-NOTICE.txt','WebView2-LICENSE.txt','Microsoft.Web.WebV
 
 Set-Content -LiteralPath "$dest/Start-Mesh.cmd" -Value '@echo off','start "" "%~dp0Mesh.exe"' -Encoding ascii
 $ErrorActionPreference='Stop'
-$dest=(Resolve-Path 'dist/Mesh-3.16.1').Path
+$dest=(Resolve-Path 'dist/Mesh-3.16.2').Path
 $fw='C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 @'
 import json,hashlib,zipfile
 from pathlib import Path
-p=Path('dist/Mesh-3.16.1')
+p=Path('dist/Mesh-3.16.2')
 checks={}
 with zipfile.ZipFile('.runtime/payload395.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
  for x in sorted(p.rglob('*')):
@@ -89,5 +89,5 @@ if($LASTEXITCODE){throw 'payload'}
 & "$fw/csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /r:System.IO.Compression.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /win32icon:brand/FAM.ico /resource:.runtime/payload395.zip,kiwi /out:.runtime/build34/app/Mesh-Connect.exe /resource:docs/images/android.png,android /resource:brand/FAM.png,brand /r:System.Web.Extensions.dll launch\Kiwi.cs launch\Setup.cs launch\Remove.cs launch\Version.cs
 if($LASTEXITCODE){throw 'installer'}
 Copy-Item -LiteralPath '.runtime/build34/app/Mesh-Connect.exe' -Destination $dest -Force
-Copy-Item -LiteralPath '.runtime/build34/app/Mesh-Connect.exe' -Destination 'dist/Mesh-3.16.1.exe' -Force
-Get-Item 'dist/Mesh-3.16.1.exe'|Select-Object Name,Length
+Copy-Item -LiteralPath '.runtime/build34/app/Mesh-Connect.exe' -Destination 'dist/Mesh-3.16.2.exe' -Force
+Get-Item 'dist/Mesh-3.16.2.exe'|Select-Object Name,Length

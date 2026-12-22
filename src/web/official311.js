@@ -99,7 +99,7 @@ function readChat311(r,to='',fromCase=null){
    if(fromCase)box.append(dim('找到对应的回复后，点「选这条回复」。发送前还能修改。'));
    box.append(ops,status,nav,feed);
    function message311(m){
-     const item=el('article','turn311 '+m.role,el('b','',m.role==='user'?'你':r.site),m.role==='user'?userMath3111(m.text):text3102(m.text));
+     const item=el('article','turn311 '+m.role,el('b','',m.role==='user'?'你':r.site,messageTime316(m.at)),m.role==='user'?userMath3111(m.text):text3102(m.text));
      if(m.files?.length)item.append(dim(m.files.join(' · ')));
      if(m.role==='assistant'&&m.text&&fromCase)item.append(btn('选这条回复',async()=>{
        if(m.text.length<=8000)return returnPage(fromCase,[],m.text);

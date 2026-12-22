@@ -74,6 +74,8 @@ def set_origin(n,c,token):
 def track(n,c,src):
     if c.get('native') and c.get('provider')!='agy':
         p=src.get('source37')
+        if src.get('turn') and src.get('started316') and hasattr(origin(n),'starts316'):
+            origin(n).starts316[c['native']]=(src['turn'],src['started316'])
         if p and hasattr(origin(n),'sources37'):origin(n).sources37[c['native']]=Path(p)
         set_origin(n,c,src.get('isolated37',''))
 def token(n,c):

@@ -2,6 +2,7 @@
 import asyncio,contextlib,ctypes,json,os,secrets,re,threading,time
 from pathlib import Path
 import parcels,owner34,native,bridge35,storage35,history37,ownership37
+import turnlog
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from native import Problem,check,run_turn,read_codex,read_agy,models,recent,agy_chats,install
 from wire import Link,folder_path,read_small,replace_file,word,b64,un64,sha,encode,now,uid,FILE_MAX,INVITE,LIMIT
@@ -39,7 +40,7 @@ def file_label(x):
     return x
 def item(r):
     check(type(r)is dict and r.get('role') in ('agent','user'),'INVALID')
-    return dict(role=r['role'],text=safe_text(r.get('text'),2000000))
+    return turnlog.timed(dict(role=r['role'],text=safe_text(r.get('text'),2000000)),r.get('at'))
 def proof(result):
     return {k:result.get(k)for k in ('model','effective','proof','effort')}
 def safe_error(e):
@@ -189,7 +190,7 @@ class Desk:
         c['originalPath37']=history37.norm(c.get('cwd'))
         real=await asyncio.to_thread(history37.recover,self,c.get('cwd'),c.pop('repo37',None))
         c.update(cwd=real or c['originalPath37'],needsFolder37=not bool(real))
-        rows=[dict(role=x['role'],text=x['text'])for x in text if x.get('text','').strip()]
+        rows=[turnlog.timed(dict(role=x['role'],text=x['text']),x.get('at'))for x in text if x.get('text','').strip()]
         self.previewSource=c
         if c.get('isolated37'):c['active']=True
         self.preview={'token':uid(),'provider':c['provider'],'name':c['name'],'rows':bounded(rows,180000),'total':len(rows),'cwd':c.get('cwd'),'model':c.get('model'),'effort':c.get('effort'),'origin':c.get('origin'),'active':c.get('active',False),'at':now()}
@@ -249,7 +250,9 @@ class Desk:
         self.save()
     def chat_card(self,c,peer=False):
         rows=bounded(c['rows'],40000)
-        return dict(execution=owner34.view(self,c,peer),updated=c.get('updated',0),outputs=c.get('outputs',[])[:36],intake=bool(c.get('intake')) and not peer,
+        execution=owner34.view(self,c,peer)
+        rows,progress=turnlog.display(self,c,rows,owner34.runtime(self,c['id']),execution)
+        return dict(execution=execution,progress316=progress,updated=c.get('updated',0),outputs=c.get('outputs',[])[:36],intake=bool(c.get('intake')) and not peer,
             id=c['id'],provider=c['provider'],title=c['title'],rev=c['rev'],model=c['model'],effort=c['effort'],
             watching=bool(c.get('watch')),readonly=c['readonly'],running=c['id'] in self.locks,stream=self.streams.get(c['id'],''),rows=rows,limited=len(c['rows'])>len(rows),
             access=self.access.get(c['id'],'none'),last=c['last'])
@@ -535,6 +538,7 @@ class Desk:
         c.update(model=model,effort=effort,rev=c['rev']+1,updated=now())
         self.locks[cid]=key
         control=owner34.Control(self,c)
+        control.prompt316=text if len(text)<=2000 else text[:1999]+'…'
         control.request393=key
         control.answerTurn395=answerTurn
         previous395=c.pop('async395',None)
@@ -542,17 +546,21 @@ class Desk:
         guarded395=bool(answerTurn and peer)
         j=self.jobs[key]=dict(peer=peer,cancel=cancel,incoming=incoming or guarded395,cid=cid,control=control)
         loop=asyncio.get_running_loop()
-        recent=[0.,'']
-        def publish(text):
+        recent=[0.,'',None]
+        def publish():
+            recent[2]=None
             if self.locks.get(cid)==key and not cancel.is_set():
-                self.streams[cid]=text;self.changed()
-        def progress(chunk):
+                recent[0]=loop.time();self.streams[cid]=recent[1];self.changed()
+        def buffer(chunk):
+            if self.locks.get(cid)!=key or cancel.is_set():return
             if chunk is None:
-                recent[1]='';loop.call_soon_threadsafe(publish,'');return
+                if recent[2]:recent[2].cancel()
+                recent[1]='';publish();return
             recent[1]=(recent[1]+chunk)[-12000:]
-            if time.monotonic()-recent[0]>.20:
-                recent[0]=time.monotonic()
-                loop.call_soon_threadsafe(publish,recent[1])
+            if not recent[2]:
+                recent[2]=loop.call_later(max(0,.20-(loop.time()-recent[0])),publish)
+        def progress(chunk):
+            loop.call_soon_threadsafe(buffer,chunk)
         def check_live():
             check(not cancel.is_set(),'STOPPED')
             if peer:check(self.link and self.link.session==peer and (getattr(self.link,'trusted',False) or self.link.ready),'REVOKED')
@@ -594,7 +602,8 @@ class Desk:
                 if control.async395:owner34.decisions395.sync395(c,control.async395)
                 c.update(actions=control.actions,interrupted=False,external=False,cancellation='',stopMs36=None)
                 c.update(native=a['thread'],last=proof(a),rev=c['rev']+1,updated=now())
-                c['rows']=bounded(c['rows']+[dict(role='user',text=text+('\n附件 · '+'、'.join(f['name'] for f in materials) if materials else '')),*[dict(role='user',text=x)for x in control.inputsDone],dict(role='agent',text=content)],180000)
+                inputs=[turnlog.timed(dict(role='user',text=x),control.inputsAt316[i] if i<len(control.inputsAt316) else None) for i,x in enumerate(control.inputsDone)]
+                c['rows']=bounded(c['rows']+[dict(role='user',text=text+('\n附件 · '+'、'.join(f['name'] for f in materials) if materials else ''),at=control.submitted316),*inputs,dict(role='agent',text=content,at=c['updated'])],180000)
                 self.finish(key,'done',answer=content,**proof(a))
                 if incoming:
                     self.received[incoming].update(state='done',reply=content,chat=cid,**proof(a))
@@ -613,6 +622,7 @@ class Desk:
                 if incoming in self.received:self.received[incoming].update(state='refused',reason=error)
                 if review:self.finish(review,'done',reviewNote='复核中断')
             finally:
+                if recent[2]:recent[2].cancel()
                 control.finish()
                 hub=getattr(getattr(self,'core',self),'bridge',None)
                 active=hub and hub.find(c)

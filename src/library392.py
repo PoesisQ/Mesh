@@ -139,6 +139,9 @@ def decorate(edge,catalog,info):
         limit=max(128,400000//max(1,len(cards)))
         for c in cards:
             compact=bounded(c['rows'],limit)
+            if c.get('progress316'):
+                p=c['progress316']
+                c['progress316']=dict(p,steps=p.get('steps',[])[-2:])
             c.update(limited=c['limited'] or c['rows']!=compact,rows=compact,stream=c['stream'][-limit:])
     if len(encode(catalog))>2750000 and info is not None:
         while len(encode(catalog))>2750000:

@@ -102,7 +102,7 @@ def read(q,tid,need=120):
     path=ownership37.source(t);token=ownership37.watch(path)
     status=(t.get('status')or{}).get('type','')
     return dict(id=tid,cwd=norm(t.get('cwd')),status=status,active=status=='active' or last.get('status')=='inProgress',
-        async395=pending,source37=path,isolated37=token,turn=last.get('id'),model=t.get('model'),effort=t.get('reasoningEffort'),providerId=t.get('modelProvider'),
+        async395=pending,source37=path,isolated37=token,turn=last.get('id'),started316=last.get('startedAt'),model=t.get('model'),effort=t.get('reasoningEffort'),providerId=t.get('modelProvider'),
         repo37=(t.get('gitInfo')or{}).get('originUrl'),more37=bool(cursor),rows=rows)
 def live(q,tid):
     t=meta(q,tid)

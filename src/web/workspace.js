@@ -70,8 +70,9 @@ function item3(t){
  if(t.site)return listItem(t.site,t.name,displayPath(t)+(t.model?' · '+t.model:''),()=>sitePage(t),el('span','endTag',t.existing?'网页':'新建'));
  let c=t.chat;const item=listItem(t.agent,t.title,displayPath(t)+(c.model?' · '+c.model:'')+(c.outputs?.length?' · '+c.outputs.length+' 份成果':''),()=>enterThread(t.id,t.cid),el('span','endTag',c.running?phase394(c):c.execution?.external?'原客户端运行中':c.readonly||t.id&&c.access!=='write'?'只读':book.stars.includes(t.key)?'已置顶':date36(c.updated)))
  const meta=meta394(t),place=project394(meta);
- const desc=item.querySelector('.subline'),detail=desc.textContent;
- if(place)desc.textContent=[place,t.agent,t.device].filter(Boolean).join(' · ');
+ const desc=item.querySelector('.subline'),progress=activity316(c),detail=progress||desc.textContent;
+ if(progress)desc.textContent=progress;
+ else if(place)desc.textContent=[place,t.agent,t.device].filter(Boolean).join(' · ');
  return columns392(item,place||c.execution?.cwd?.split(/[\\/]/).filter(Boolean).pop(),detail)
 }
 function updateCases(){
@@ -288,9 +289,78 @@ function configureTurn(t){
    },'primary'))
  })
 }
+function activity316(c){
+ const p=c.progress316;
+ if(!p||!live315({chat:c})||p.endedAt||wait394(c)||pending394(c)||c.execution?.inbox395||c.execution?.stopping)return '';
+ const latest=p.steps?.at(-1),time=messageTime316(p.lastAt)?.textContent;
+ return [time,latest?.text||p.activity].filter(Boolean).join(' · ')
+}
+function progressView316(t,old){
+ const c=t.chat,p=c.progress316;
+ if(!p||wait394(c)||pending394(c))return null;
+ const steps=p.steps||[],last=steps.at(-1),live=!!(c.running||c.execution?.external);
+ if(!live&&(!p.endedAt||!last))return null;
+ if(!last&&!p.activity&&!p.startedAt)return null;
+ const stamp=p.lastAt||p.startedAt;
+ const title=el('strong','',live?'本轮进展':'上轮进展');
+ const cap=el('div','cap316',title,messageTime316(stamp));
+ if(live&&p.startedAt){
+   const since=el('span','since316');since.dataset.start=p.startedAt;
+   duration316(since);cap.append(since)
+ }
+ const detail=el('div','detail316');
+ if(p.startedAt)detail.append(el('div','mark316',messageTime316(p.startedAt),'开始'));
+ for(const r of steps)detail.append(el('div','step316',messageTime316(r.at),el('div','',r.text)));
+ if(p.activity){
+   const mark=el('div','mark316',messageTime316(p.activityAt),'最近操作 · '+p.activity);
+   if(p.activityAt&&p.activityAt<last?.at){
+     const later=steps.findIndex(s=>s.at>p.activityAt);
+     detail.insertBefore(mark,detail.querySelectorAll('.step316')[later]||null)
+   }else detail.append(mark)
+ }
+ if(p.endedAt)detail.append(el('div','mark316',messageTime316(p.endedAt),'结束'));
+ const label=p.activity&&p.activityAt>= (last?.at||0)?p.activity:'';
+ const action=label?'最近操作 · '+label+(p.count>1?'（记录到 '+p.count+' 次操作）':''):'';
+ const preview=el('div','brief316',live?last?.text||action||'等待首次进展':'');
+ if(live&&action&&last)preview.append(el('div','recent316',action));
+ const box=el('details','progress316'+(live?' live316':''),el('summary','',cap,preview),detail);
+ box.dataset.key=t.key+'@'+(p.startedAt||c.execution?.turn37||'');
+ const before=old?.querySelector('.progress316');
+ if(before?.dataset.key===box.dataset.key)box.open=before.open;
+ return box
+}
+function duration316(span){
+ const minutes=Math.floor((Date.now()/1000-Number(span.dataset.start))/60);
+ span.textContent=minutes>=60?'已用 '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分':minutes>0?'已用 '+minutes+' 分钟':'';
+ span.title='本轮已用时间'
+}
+setInterval(()=>{if(!document.hidden)document.querySelectorAll('.since316').forEach(duration316)},15000);
+// Font loading, math and inline previews can change height after first paint.
+// Follow the tail only while the reader hasn't moved away from it.
+function follow316(list){
+ let previous=-1,watch,timer;
+ const events=['wheel','touchstart','pointerdown','keydown'];
+ const stop=()=>{
+   watch?.disconnect();clearTimeout(timer);list.unfollow316=null;
+   for(const e of events)list.removeEventListener(e,stop)
+ };
+ function bottom(){
+   if(!list.isConnected||!list.unfollow316||list.scrollTop<previous-2){stop();return}
+   list.scrollTop=list.scrollHeight;previous=list.scrollTop
+ }
+ list.unfollow316=stop;
+ for(const e of events)list.addEventListener(e,stop,{passive:true});
+ if(window.ResizeObserver){
+   watch=new ResizeObserver(bottom);
+   watch.observe(list);for(const row of list.children)watch.observe(row)
+ }
+ timer=setTimeout(stop,4500);
+ bottom();requestAnimationFrame(bottom)
+}
 function threadScreen(){
  let t=threadKey&&getThread(threadKey.id,threadKey.cid);
  let old=main.querySelector('.messages3'),oldTools=main.querySelector('.threadTools'),gap=old?old.scrollHeight-old.scrollTop-old.clientHeight:0,y=old?.scrollTop;
+ old?.unfollow316?.();
  main.replaceChildren();main.dataset.mode='thread';
  if(!t){
    if(modal.open){close();delete modal.dataset.thread}
@@ -302,18 +372,38 @@ function threadScreen(){
  let nav=el('div','nav39');
  let top=el('div','titleChat',el('div','tag',[displayPath(t),project394(meta394(t))].filter(Boolean).join(' · ')),el('h2','',t.title));
  let tools=el('div','row threadTools');
- if(can&&!c.running)tools.append(btn(modelName(t),()=>configureTurn(t),'model3'));
+ const progress=progressView316(t,old);
+ if(progress?.classList.contains('live316')&&!c.execution?.inbox395&&!c.execution?.stopping){
+   tools.append(btn('看进展 ↓',()=>{
+     list.unfollow316?.();
+     const view=list.getBoundingClientRect(),box=progress.getBoundingClientRect();
+     if(box.top>=view.top&&box.top<view.bottom)progress.open=!progress.open;
+     const target=progress.getBoundingClientRect();
+     list.scrollTop+=target.bottom-view.bottom+18
+   },'link phase394 jump316'))
+ }else if(can&&!c.running)tools.append(btn(modelName(t),()=>configureTurn(t),'model3'));
  else if(c.running||c.watching)tools.append(el('span','phase394',c.running?phase394(c):'跟踪中'));
+ if(can&&!c.running&&tools.querySelector('.jump316'))tools.append(btn(modelName(t),()=>configureTurn(t),'model3'));
  head39(t,nav,top,tools,oldTools);
  let list=el('article','messages3');
  if(c.limited)list.append(dim('仅显示最近的消息。'));
  const prior=[...(old?.querySelectorAll('.utterance:not(.active3)')||[])];
+ const prompt=c.running&&c.progress316?.prompt;
+ const ended=progress&&!c.running&&!c.execution?.external&&c.rows.at(-1)?.role==='agent'&&!c.execution?.interrupted;
  c.rows.forEach((r,i)=>{
-   const was=prior[i];list.append(was&&was.text39===r.text&&was.role39===r.role?was:message39(r,t))
+   if(ended&&i===c.rows.length-1)list.append(progress);
+   const was=prior[i];list.append(was&&was.text39===r.text&&was.role39===r.role&&was.at316===r.at?was:message39(r,t))
  });
+ if(prompt&&c.rows.at(-1)?.text!==prompt.text){
+   const draft=message39({role:'user',...prompt},t);draft.classList.add('active3');list.append(draft)
+ }
+ if(progress&&!ended)list.append(progress);
  if(c.running&&c.execution?.consumed394)list.append(el('div','notice394','本轮由 Codex 桌面处理。如有提问或审批，请在原窗口回答。'));
- if(c.running&&!c.execution?.inbox395)list.append(wait394(c)||pending394(c)?el('div','notice394',c.stream||phase394(c)):el('div','utterance active3',el('small','',t.agent),el('div','bodyText',c.stream||'正在处理…')));
- if(!c.rows.length&&!c.running)list.append(empty(c.execution?.external?'正在读取原始消息…':'暂无消息。'));
+ if(c.running&&!c.execution?.inbox395){
+   if(wait394(c)||pending394(c))list.append(el('div','notice394',c.stream||phase394(c)));
+   else if(!progress||c.stream&&!c.execution?.consumed394)list.append(el('div','utterance active3',el('small','',t.agent),el('div','bodyText',c.stream||'正在处理…')))
+ }
+ if(!c.rows.length&&!c.running&&!progress)list.append(empty(c.execution?.external?'正在读取原始消息…':'暂无消息。'));
  let foot=el('div','toolbar3');
  if(!c.running){
    if(can&&!c.execution?.external&&!c.execution?.needsFolder37)foot.append(btn(c.execution?.interrupted?'在原对话继续':'继续对话',()=>writeTurn(t,false,[],c.execution?.interrupted?'继续刚才中断的任务。':''),'primary'));
@@ -327,8 +417,8 @@ function threadScreen(){
  main.append(nav,tools,list,foot);
  fit39();
  if(oldTools)tools.scrollLeft=oldTools.scrollLeft;
- list.scrollTop=gap>90?y:list.scrollHeight;
- requestAnimationFrame(()=>{if(gap<=90&&list.isConnected)list.scrollTop=list.scrollHeight})
+ if(gap>90)list.scrollTop=y;
+ else follow316(list)
 }
 function threadTools(t){
  panel('这段对话',d=>{

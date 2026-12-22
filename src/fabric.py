@@ -194,7 +194,7 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.1')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.2')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)
@@ -434,8 +434,11 @@ class Node(Desk):
                     if decisions395.sync395(c,t.get('async395')):self.save()
                 ownership37.track(self,c,t)
         check(old==c['rev'] and k not in self.locks,'STALE')
-        rows=bounded([item(x) for x in result])
+        import turnlog
+        rows=turnlog.hydrate(bounded([item(x) for x in result]),c['rows'])
         check(c.get('watch')==a and rows,'STALE')
+        if c['rows']!=rows and [(r['role'],r['text']) for r in rows]==[(r['role'],r['text']) for r in c['rows']]:
+            c['rows']=rows;self.save()
         if c['rows']!=rows or (found and not c.get('model')):
             if found and not c.get('model'):c['model']=found
             c.update(rows=rows,rev=c['rev']+1,updated=now());self.save()

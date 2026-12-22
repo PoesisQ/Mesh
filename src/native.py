@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,sys,shutil,subprocess,threading,queue,json,time,re,contextlib,hashlib
 from collections import deque
+import turnlog
 
 class Problem(Exception): pass
 def check(x,code='INVALID'):
@@ -165,7 +166,9 @@ def final_rows(thread,live=False):
             elif it.get('type')=='agentMessage' and it.get('phase') in (None,'final_answer'):
                 body=it.get('text','');who='agent'
             else:continue
-            if body:out.append({'role':who,'text':body})
+            if body:
+                stamps=(it.get('startedAtMs'),it.get('completedAtMs'),t.get('startedAt')) if who=='user' else (it.get('completedAtMs'),t.get('completedAt'),it.get('startedAtMs'))
+                out.append(turnlog.timed({'role':who,'text':body},*stamps))
     return out
 def read_codex(work,thread,custom=False):
     check(permitted_id(thread))
@@ -282,8 +285,12 @@ def codex_turn(work,text,model,effort=None,thread=None,cancel=None,entered=None,
                     control.async395=decisions395.questions395(tid,d.get('turnId'),structured)
                     control.notify()
                 if i.get('type')=='agentMessage' and i.get('phase') in ('final_answer',None):results.append((d.get('turnId'),i['text']))
+                elif i.get('type')=='agentMessage' and i.get('phase')=='commentary':
+                    if control and hasattr(control,'report316'):control.report316('commentary',i.get('text',''))
+                    if progress and control and hasattr(control,'report316'):progress(None)
                 elif i.get('type') in ('commandExecution','fileChange','mcpToolCall','dynamicToolCall','webSearch','collabAgentToolCall'):
                     if control:control.activity(i['type'])
+                    if control and hasattr(control,'report316'):control.report316(i['type'])
             if method=='model/rerouted':routed.append(d.get('toModel','unknown'))
             if method=='turn/completed':done.append(d['turn'])
         r=q.call('turn/start',payload,timeout=38,on_event=on_event)
@@ -329,7 +336,7 @@ def load_ag(q,work,tid):
         if t not in ('user_message_chunk','agent_message_chunk'):return
         x=u.get('content',{}).get('text','')
         if x.startswith(LEGACY_PREFIX+'\n\n'):x=x[len(LEGACY_PREFIX)+2:]
-        if x:rows.append(dict(role='user' if t.startswith('user') else 'agent',text=x))
+        if x:rows.append(turnlog.timed(dict(role='user' if t.startswith('user') else 'agent',text=x),u.get('timestamp'),d.get('timestamp')))
     data=q.call('session/load',dict(sessionId=tid,cwd=str(Path(work).resolve()),mcpServers=[]),timeout=55,on_event=on)
     check(data.get('sessionId',tid)==tid,'WRONG_THREAD')
     return data,rows

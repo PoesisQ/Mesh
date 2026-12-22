@@ -14,6 +14,18 @@ function input(p='',v='',multi=false){let i=el(multi?'textarea':'input');i.place
 function select(items,val){let x=el('select');if(items.some(o=>/^(?:选择|请选择).{0,9}对话|(?:Codex|DSH|Antigravity|Gemini|ChatGPT)\s*[·/]/.test(o[1])))x.dataset.find315='';for(let [k,v] of items)x.add(new Option(v,k));if(items.some(o=>o[0]===val))x.value=val;return x}
 function check(label,on){let x=el('input');x.type='checkbox';x.checked=on;return [x,el('label','row choice38',x,el('span','',label))]}
 function when(t){return t?new Date(t*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'—'}
+function messageTime316(value){
+ if(!value)return null;
+ const n=Number(value),d=new Date(Number.isFinite(n)?(n<1e12?n*1000:n):value);
+ if(!Number.isFinite(d.getTime())||d.getFullYear()<2000)return null;
+ const today=new Date(),yesterday=new Date(today);yesterday.setDate(today.getDate()-1);
+ const pad=x=>String(x).padStart(2,'0'),hm=pad(d.getHours())+':'+pad(d.getMinutes());
+ const md=pad(d.getMonth()+1)+'/'+pad(d.getDate()),date=d.getFullYear()+'/'+md;
+ const prefix=d.toDateString()===today.toDateString()?'':d.toDateString()===yesterday.toDateString()?'昨天 ':d.getFullYear()===today.getFullYear()?md+' ':date+' ';
+ const out=el('time','time316',prefix+hm);
+ out.dateTime=d.toISOString();out.title=date+' '+hm+':'+pad(d.getSeconds());
+ out.setAttribute('aria-label',out.title);return out
+}
 function size(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB'}
 function stamp(s){return el('span','stamp'+(s==='↗'||s==='+'?' orange':''),s)}
 function entry(icon,title,desc,fn,end){let x=btn('',fn,'entry');x.append(stamp(icon),el('div','grow',el('b','',title),el('small','preview',desc)),end||el('small','','›'));return x}
@@ -527,7 +539,7 @@ function compose(mode,id='',cid='',draft='',provider=''){
  })
 }
 const chatEntry=(c,id='')=>entry('✳',c.title,(label[c.provider]||c.provider)+' · '+(c.model||'已导入')+' · '+(c.rows.at(-1)?.text||'等待答复'),()=>chat(c.id,id),badge(c.running?'处理中':c.readonly||id&&c.access!=='write'?'只读':'对话'));
-function transcript(rows){const x=el('div','thread');for(let r of rows)x.append(el('div','msg '+(r.role==='user'?'user':''),r.text));requestAnimationFrame(()=>x.scrollTop=x.scrollHeight);return x}
+function transcript(rows){const x=el('div','thread');for(let r of rows)x.append(el('div','msg '+(r.role==='user'?'user':''),messageTime316(r.at),r.text));requestAnimationFrame(()=>x.scrollTop=x.scrollHeight);return x}
 function chat(cid,id=''){enterThread(id,cid)}
 function chooseChat(id){panel('选择对话',d=>{if(!state.me.chats.length)d.append(empty('本机还没有对话。'),btn('读取已有对话',oldList));for(let c of state.me.chats)d.append(entry('✳',c.title,label[c.provider],()=>share(c.id,id)))})}
 function share(cid,id){

@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.16.1')
+ a.add_argument('--version',default='3.16.2')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'
@@ -38,7 +38,7 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'Windows 可在设置中绑定 Chrome 或 Edge 个人资料。网页交接遇到浏览器离线时，Mesh 会尝试唤醒对应的浏览器，继续原任务。'}
+ release={'format':1,'version':version,'note':'Codex 长任务可查看最新进展和最近操作。对话显示每条消息的时间，手机和电脑同步。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':

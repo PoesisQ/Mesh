@@ -177,10 +177,10 @@ function chat312(route,s){
    for(const m of rows){
     if(m.role==='tool'||m.role==='result'){
       const label=m.role==='tool'?m.text.split('\n')[0]:'工具结果';
-      out.append(el('details','tool312',el('summary','',label),el('pre','plain311',m.text)));continue
+      out.append(el('details','tool312',el('summary','',label,messageTime316(m.time)),el('pre','plain311',m.text)));continue
     }
     const who=m.role==='user'?'你':m.role==='assistant'?'DSH':'状态';
-    const item=el('article','turn311 '+m.role,bar(el('b','',who),action39('copy','复制消息',()=>copy39(m.text))),m.role==='user'?userMath3111(m.text):text3102(m.text));
+    const item=el('article','turn311 '+m.role,bar(el('b','',who,messageTime316(m.time)),action39('copy','复制消息',()=>copy39(m.text))),m.role==='user'?userMath3111(m.text):text3102(m.text));
     if(m.role==='assistant')item.append(btn('转交',()=>assign({text:m.text}),'link'));
     out.append(item)
    }
