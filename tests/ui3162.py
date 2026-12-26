@@ -15,6 +15,9 @@ async def website(browser):
     for site, url in [('ChatGPT', 'https://chatgpt.com/c/fixture3162'), ('Gemini', 'https://gemini.google.com/app/fixture3162')]:
         await p.goto(url)
         await p.add_script_tag(path='web-control/history311.js')
+        assert await p.evaluate("site=>readWeb311('read',site,location.href).needMarkup319",site)
+        assert await p.evaluate("site=>readWeb311('read',site,location.href+'wrong').problem",site)=='SITE311'
+        await p.add_script_tag(path='web-control/site.js')
         messages = await p.evaluate("""site => {
             const g=site==='ChatGPT',a=g?'div':'user-query',b=g?'div':'model-response';
             document.body.innerHTML='<'+a+' data-message-author-role="user" data-created-at="1797926400"><div class="query-text">hi</div></'+a+'>'+
@@ -22,6 +25,14 @@ async def website(browser):
             return readWeb311('read',site,location.href).messages
         }""", site)
         assert messages[0].get('at') == '1797926400' and 'at' not in messages[1], site
+        result=await p.evaluate(r"""async site=>{
+            const a=document.querySelector('.markdown')
+            a.innerHTML='<span class="katex"><math><semantics><mi>x</mi><annotation encoding="application/x-tex">\\Delta E/E_{t-1}</annotation></semantics></math><span aria-hidden="true">copy</span></span>'
+            const payload={site,url:location.href,prompt:'hi',phase:'waiting',items:[],baseline:'old'}
+            const collected=await kiwiSite34('collect34',payload)
+            return [readWeb311('read',site,location.href).messages.at(-1).text,collected.text]
+        }""",site)
+        assert result==[r'\(\Delta E/E_{t-1}\)']*2, (site,result)
     await p.close()
 
 

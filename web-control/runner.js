@@ -275,7 +275,8 @@ async function run(job,token){
        }
        if(idle315&&Date.now()-idle315>=120000)throw Error(label+'。原稿已保留，继续收件不会重发。')
      }else{
-       const stamp=JSON.stringify([next.digest,next.files]);
+       // Inline TeX can finish hydrating after the visible text stabilizes.
+       const stamp=JSON.stringify([next.digest,next.files,next.text]);
        if(last!==stamp){last=stamp;stableAt=Date.now()}
        const missing=job.names.filter(name=>!next.files.includes(name));
        if(missing.length){
@@ -335,7 +336,14 @@ async function inspect311(job){
    if(!await chrome.permissions.contains({origins:[origin+'/*']}))return {problem:'PERMISSION311'};
    const tabs=(await chrome.tabs.query({url:origin+'/*'})).filter(x=>!x.incognito);
    async function scan(tab,mode,walk=false){
-     let res=await chrome.scripting.executeScript({target:{tabId:tab.id},func:readWeb311,args:[mode,site,url||'',walk]});
+     const target={tabId:tab.id},request={target,func:readWeb311,args:[mode,site,url||'',walk]};
+     let res=await chrome.scripting.executeScript(request);
+     // The history reader is serialized without closures. Install the common
+     // formatter once per document, only after the reader matched the site and URL.
+     if(res[0]?.result?.needMarkup319){
+       await chrome.scripting.executeScript({target,files:['site.js']});
+       res=await chrome.scripting.executeScript(request)
+     }
      return res[0]?.result||{problem:'EMPTY311'}
    }
    if(job.kind==='index'){

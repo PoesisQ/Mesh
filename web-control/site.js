@@ -1,4 +1,92 @@
 'use strict';
+// Shared by official-site history and automatic receipt collection.
+// Only serialize math when the site exposes it. Keep the original plain
+// layout for other messages, and never change the pre-send fingerprint.
+function meshMarkup319(){
+ const norm=s=>String(s||'').replace(/\u00a0/g,' ').replace(/\u200b/g,'').trim();
+ const visible=x=>!!x&&x.getClientRects().length>0&&!x.closest('[hidden],[inert],[aria-hidden=true]')&&getComputedStyle(x).visibility!=='hidden';
+ function citationName(e){
+   const hint=norm(e.getAttribute('aria-label'));
+   const m=hint.match(/^(?:View source details for citation from [^:：]+|[^:：]{1,50}(?:引用|来源)[^:：]{0,20})[:：]\s*([^/\\\r\n]{1,179}?\.(?:pdf|txt|md|docx?|xlsx?|pptx?|csv|zip|png|jpe?g|json|py|html?))(?=[.。 ]|$)/i);
+   return m?m[1]:''
+ }
+ function mathProse(root){
+   const expr='.katex-display,.katex,math,math-block,math-inline,.math-block,.math-inline,.math-container,[data-math],[data-tex],[data-latex],mjx-container';
+   if(!root.matches(expr)&&!root.querySelector(expr))return '';
+   const skip='script,style,template,noscript,button,textarea,input,select,[contenteditable=true],[hidden],[inert],[aria-hidden=true],.sr-only,.cdk-visually-hidden,details:not([open]),[class*=thoughts-container],svg,canvas,iframe';
+   let s='',found=0;
+   const nl=(n=1)=>{s=s.replace(/[ \t]+$/,'');if(s)s+='\n'.repeat(Math.max(0,n-(s.match(/\n+$/)?.[0].length||0)))};
+   function formula(e){
+     const ann=e.querySelector('annotation[encoding="application/x-tex" i],annotation[encoding="application/x-latex" i]');
+     const a=e.matches('[data-math],[data-tex],[data-latex]')?e:e.querySelector('[data-math],[data-tex],[data-latex]');
+     const m=e.matches('math')?e:e.querySelector('math');
+     const t=ann?.textContent?.trim()||a?.getAttribute('data-latex')||a?.getAttribute('data-tex')||a?.getAttribute('data-math')||m?.getAttribute('alttext')||e.getAttribute('alttext');
+     let block=e.matches('.katex-display,math-block,.math-block,[display="block"],[display="true"]')||!!e.querySelector('.katex-display,math[display=block]')||!!e.closest('.katex-display,math-block,.math-block');
+     if(!t||!t.trim()||/^(true|false|inline|block)$/.test(t))return false;
+     let src=t.trim();
+     for(const [l,r,b] of [['\\[','\\]',true],['$$','$$',true],['\\(','\\)',false],['$','$',false]]){
+       if(src.startsWith(l)&&src.endsWith(r)&&src.length>l.length+r.length){
+         block||=b;src=src.slice(l.length,-r.length).trim();break
+       }
+     }
+     if(!src)return false;
+     found++;
+     if(block)nl(2);
+     s+=(block?'\\[':'\\(')+src+(block?'\\]':'\\)');
+     if(block)nl(2);
+     return true
+   }
+   function walk(e){
+     if(e.nodeType===Node.TEXT_NODE){const t=e.nodeValue.replace(/[\t\n\r ]+/g,' ');if(t!==' '||s&&!/[\n ]$/.test(s))s+=t;return}
+     if(e.nodeType!==Node.ELEMENT_NODE)return;
+     // Inline citations can be buttons on either site. Keep only the visible
+     // file label at its reference point, never toolbar commands or link targets.
+     if(e.matches('button,[role=button]')&&!e.closest('[hidden],[inert],[aria-hidden=true],details:not([open]),pre,code')){
+       const label=citationName(e)||norm(e.innerText||'');
+       if(visible(e)&&label.length<220&&/\.(?:pdf|txt|md|docx?|xlsx?|pptx?|csv|zip|png|jpe?g|json|py|html?)\b/i.test(label)){
+         s+=' '+label.replace(/\s+/g,' ')+' ';return
+       }
+     }
+     if(e.matches(skip))return;
+     const css=getComputedStyle(e);
+     if(css.display==='none'||css.visibility==='hidden'||css.contentVisibility==='hidden')return;
+     if(e.matches('pre,code')){
+       const pre=e.matches('pre'),v=(pre?e.querySelector('code')||e:e).textContent;
+       const q='\x60'.repeat((v.match(/\x60+/g)||[]).reduce((n,x)=>Math.max(n,x.length+1),pre?3:1));
+       if(pre)nl(2);s+=pre?q+'\n'+v.replace(/\n$/,'')+'\n'+q:q+' '+v+' '+q;
+       if(pre)nl(2);return
+     }
+     if(e.matches(expr)&&formula(e))return;
+     if(e.matches('.katex,.katex-display,math,mjx-container')){
+       const linear=(e.querySelector('math,.katex-html')||e).textContent.trim().replace(/\s+/g,' ');
+       if(linear){s+=linear;found++;return}
+     }
+     if(e.matches('br')){s+='\n';return}
+     if(e.matches('img')){s+=e.alt||'';return}
+     const h=/^H[1-6]$/.test(e.tagName);
+     const block=h||e.matches('p,div,section,article,blockquote,ul,ol,li,hr,table,tr,figcaption');
+     const cell=e.matches('th,td'),list=e.matches('li'),row=e.matches('tr');
+     const gap=list||row||e.closest('li,td,th')?1:2;
+     if(block&&!e.closest('td,th')&&!(e.matches('p')&&e.parentElement?.matches('li')&&!e.previousElementSibling))nl(gap);
+     if(h)s+='#'.repeat(Number(e.tagName[1]))+' ';
+     if(list)s+=e.parentElement?.matches('ol')?(Array.from(e.parentElement.children).indexOf(e)+(e.parentElement.start||1))+'. ':'- ';
+     if(row)s+='| ';
+     if(e.matches('hr'))s+='---';
+     const start=s.length;
+     for(const child of e.childNodes)walk(child);
+     if(cell)s=s.slice(0,start)+s.slice(start).replace(/\n+/g,' ').replace(/\|/g,'\\|')+' | ';
+     if(row&&e===e.closest('table')?.rows[0]&&e.cells.length)s+='\n|'+' --- |'.repeat(e.cells.length);
+     if(block&&!e.closest('td,th'))nl(gap)
+   }
+   walk(root);return found?norm(s):''
+ }
+ return {mathProse,citationName}
+}
+globalThis.meshMarkup319=meshMarkup319;
+function answerText319(parts){
+ const {mathProse}=meshMarkup319();
+ return parts.map(n=>mathProse(n)||n.innerText.trim()).join('\n\n').trim()
+}
 // Injected in the isolated world of one operator-linked tab. UI only.
 async function page32(op,p){
  const delay=ms=>new Promise(r=>{
@@ -480,6 +568,7 @@ async function page32(op,p){
      let pieces=[];
      if(answer)for(const s of g?['.markdown']:['.model-response-text','message-content','.markdown']){pieces=all(s,answer);if(pieces.length)break}
      const prose=answer?(pieces.length?pieces:[answer]).map(n=>n.innerText.trim()).join('\n\n').trim():'';
+     const receiptText=op==='collect34'&&answer?answerText319(pieces.length?pieces:[answer]):prose;
      const ident=answer?.getAttribute('data-message-id')||answer?.closest('[data-turn-id]')?.getAttribute('data-turn-id')||answer?.id||'';
      const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([ident,prose,turns.length]))))].map(x=>x.toString(16).padStart(2,'0')).join('');
      if(op==='baseline'){
@@ -610,7 +699,7 @@ async function page32(op,p){
          return {ok:true,waiting:true}
        }
      }
-     return {ok:true,digest,text:prose,files:[...controls.keys()]}
+     return {ok:true,digest,text:receiptText,files:[...controls.keys()]}
    }
    if(op==='options396'&&p.site==='Gemini'){
       if(p.apply396&&p.model){
@@ -657,7 +746,7 @@ async function page32(op,p){
        const selectors=gpt?['.markdown']:['.model-response-text','message-content','.markdown'];
        let pieces=[];
        for(const sel of selectors){pieces=all(sel,last);if(pieces.length)break}
-       const s=(pieces.length?pieces:[last]).map(n=>n.innerText.trim()).join('\n\n').trim();
+       const s=answerText319(pieces.length?pieces:[last]);
        ok(s&&s.length<=128000,'请在网页上选中一段文字，最多 12.8 万字。');return s
      };
      const before=latest();await delay(660);

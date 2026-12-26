@@ -27,6 +27,7 @@ function readWeb311(op,site,expected,walk){
    return {rows:[...rows.values()]}
  }
  if(!url||expected!==url)return {problem:'SITE311'};
+ if(!globalThis.meshMarkup319)return {needMarkup319:true};
  let turns=uniq(list(gpt?'[data-message-author-role="assistant"],[data-message-author-role="user"]':'user-query,model-response'));
  if(!gpt){
    // Older turns in Gemini may be rendered directly as query/response content
@@ -46,81 +47,7 @@ function readWeb311(op,site,expected,walk){
  // Read only rendered messages. KaTeX has both visual and accessible math.
  // Read each expression once from its own semantic source, without editing the DOM.
  const ext311=/\.(?:pdf|txt|md|docx?|xlsx?|pptx?|csv|zip|png|jpe?g|json|py|html?)\b/i;
- function citationName(e){
-   const hint=norm(e.getAttribute('aria-label'));
-   const m=hint.match(/^(?:View source details for citation from [^:：]+|[^:：]{1,50}(?:引用|来源)[^:：]{0,20})[:：]\s*([^/\\\r\n]{1,179}?\.(?:pdf|txt|md|docx?|xlsx?|pptx?|csv|zip|png|jpe?g|json|py|html?))(?=[.。 ]|$)/i);
-   return m?m[1]:''
- }
- function mathProse(root){
-   const expr='.katex-display,.katex,math,math-block,math-inline,.math-block,.math-inline,.math-container,[data-math],[data-tex],[data-latex],mjx-container';
-   if(!root.matches(expr)&&!root.querySelector(expr))return '';
-   const skip='script,style,template,noscript,button,textarea,input,select,[contenteditable=true],[hidden],[inert],[aria-hidden=true],.sr-only,.cdk-visually-hidden,details:not([open]),[class*=thoughts-container],svg,canvas,iframe';
-   let s='',found=0;
-   const nl=(n=1)=>{s=s.replace(/[ \t]+$/,'');if(s)s+='\n'.repeat(Math.max(0,n-(s.match(/\n+$/)?.[0].length||0)))};
-   function formula(e){
-     const ann=e.querySelector('annotation[encoding="application/x-tex" i],annotation[encoding="application/x-latex" i]');
-     const a=e.matches('[data-math],[data-tex],[data-latex]')?e:e.querySelector('[data-math],[data-tex],[data-latex]');
-     const m=e.matches('math')?e:e.querySelector('math');
-     const t=ann?.textContent?.trim()||a?.getAttribute('data-latex')||a?.getAttribute('data-tex')||a?.getAttribute('data-math')||m?.getAttribute('alttext')||e.getAttribute('alttext');
-     let block=e.matches('.katex-display,math-block,.math-block,[display="block"],[display="true"]')||!!e.querySelector('.katex-display,math[display=block]')||!!e.closest('.katex-display,math-block,.math-block');
-     if(!t||!t.trim()||/^(true|false|inline|block)$/.test(t))return false;
-     let src=t.trim();
-     for(const [l,r,b] of [['\\[','\\]',true],['$$','$$',true],['\\(','\\)',false],['$','$',false]]){
-       if(src.startsWith(l)&&src.endsWith(r)&&src.length>l.length+r.length){
-         block||=b;src=src.slice(l.length,-r.length).trim();break
-       }
-     }
-     if(!src)return false;
-     found++;
-     if(block)nl(2);
-     s+=(block?'\\[':'\\(')+src+(block?'\\]':'\\)');
-     if(block)nl(2);
-     return true
-   }
-   function walk(e){
-     if(e.nodeType===Node.TEXT_NODE){const t=e.nodeValue.replace(/[\t\n\r ]+/g,' ');if(t!==' '||s&&!/[\n ]$/.test(s))s+=t;return}
-     if(e.nodeType!==Node.ELEMENT_NODE)return;
-     // Inline citations can be buttons on either site. Keep only the visible
-     // file label at its reference point, never toolbar commands or link targets.
-     if(e.matches('button,[role=button]')&&!e.closest('[hidden],[inert],[aria-hidden=true],details:not([open]),pre,code')){
-       const label=citationName(e)||norm(e.innerText||'');
-       if(visible(e)&&label.length<220&&/\.(?:pdf|txt|md|docx?|xlsx?|pptx?|csv|zip|png|jpe?g|json|py|html?)\b/i.test(label)){
-         s+=' '+label.replace(/\s+/g,' ')+' ';return
-       }
-     }
-     if(e.matches(skip))return;
-     const css=getComputedStyle(e);
-     if(css.display==='none'||css.visibility==='hidden'||css.contentVisibility==='hidden')return;
-     if(e.matches('pre,code')){
-       const pre=e.matches('pre'),v=(pre?e.querySelector('code')||e:e).textContent;
-       const q='\x60'.repeat((v.match(/\x60+/g)||[]).reduce((n,x)=>Math.max(n,x.length+1),pre?3:1));
-       if(pre)nl(2);s+=pre?q+'\n'+v.replace(/\n$/,'')+'\n'+q:q+' '+v+' '+q;
-       if(pre)nl(2);return
-     }
-     if(e.matches(expr)&&formula(e))return;
-     if(e.matches('.katex,.katex-display,math,mjx-container')){
-       const linear=(e.querySelector('math,.katex-html')||e).textContent.trim().replace(/\s+/g,' ');
-       if(linear){s+=linear;found++;return}
-     }
-     if(e.matches('br')){s+='\n';return}
-     if(e.matches('img')){s+=e.alt||'';return}
-     const h=/^H[1-6]$/.test(e.tagName);
-     const block=h||e.matches('p,div,section,article,blockquote,ul,ol,li,hr,table,tr,figcaption');
-     const cell=e.matches('th,td'),list=e.matches('li'),row=e.matches('tr');
-     const gap=list||row||e.closest('li,td,th')?1:2;
-     if(block&&!e.closest('td,th')&&!(e.matches('p')&&e.parentElement?.matches('li')&&!e.previousElementSibling))nl(gap);
-     if(h)s+='#'.repeat(Number(e.tagName[1]))+' ';
-     if(list)s+=e.parentElement?.matches('ol')?(Array.from(e.parentElement.children).indexOf(e)+(e.parentElement.start||1))+'. ':'- ';
-     if(row)s+='| ';
-     if(e.matches('hr'))s+='---';
-     const start=s.length;
-     for(const child of e.childNodes)walk(child);
-     if(cell)s=s.slice(0,start)+s.slice(start).replace(/\n+/g,' ').replace(/\|/g,'\\|')+' | ';
-     if(row&&e===e.closest('table')?.rows[0]&&e.cells.length)s+='\n|'+' --- |'.repeat(e.cells.length);
-     if(block&&!e.closest('td,th'))nl(gap)
-   }
-   walk(root);return found?norm(s):''
- }
+ const {citationName,mathProse}=globalThis.meshMarkup319();
  function prose(x){
    const math=mathProse(x);if(math)return math;
    let s=norm(x.innerText);

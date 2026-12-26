@@ -38,6 +38,27 @@ async def main():
    assert (await check(ready+other))['text']=='my reply'
    assert (await check(pair('unrelated','old')+other)).get('waiting')
    assert (await check(first+pair('other','wrong')+pair('something','bad'))).get('waiting')
+   # Collecting an answer and opening history must give the same formula, even
+   # when a later question already exists. The display and accessible copies
+   # are two representations of a single expression.
+   rich=first+pair(opts['prompt'],r'''<p>Growth <span class="katex"><math><semantics>
+      <mi>x</mi><annotation encoding="application/x-tex">\Delta E / E_{t-1}</annotation></semantics></math>
+      <span aria-hidden="true">visual copy</span></span></p>
+      <div data-latex="a^2+b^2" display="block">second copy</div>
+      <details><summary>hidden</summary>unavailable</details>
+      <div hidden data-latex="unpublished">excluded</div>
+      <table><tr><th>Year</th><th>Value</th></tr><tr><td>2024</td><td>9</td></tr></table>
+      <pre><code>print(7)</code></pre><button aria-label="View source details for citation from X: Data.csv">source</button>''')
+   proof=await check(rich+other)
+   answer=proof['text']
+   assert answer.count(r'\(\Delta E / E_{t-1}\)')==1 and answer.count(r'\[a^2+b^2\]')==1
+   assert not any(x in answer for x in ['visual copy','second copy','unpublished','unavailable','unrelated'])
+   assert 'Data.csv' in answer and '| 2024 | 9 |' in answer and 'print(7)' in answer
+   assert (await check(rich,'latest'))['text']==answer
+   # The serialized history reader must work in a fresh isolated world too.
+   await p.add_script_tag(path='web-control/history311.js')
+   assert (await p.evaluate('()=>meshMarkup319().mathProse(document.querySelectorAll(".markdown")[1])'))==answer
+   assert proof['digest']==(await check(rich,'baseline'))['baseline']
    print(site,'OK')
   await browser.close()
 asyncio.run(main())

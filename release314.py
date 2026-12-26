@@ -38,7 +38,7 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'长任务显示最近操作和活动时间，重连自动补齐进展。新配对的「我的设备」默认全开，Windows 可等任务结束再更新。'}
+ release={'format':1,'version':version,'note':'问 Mesh 可以持续评审，直到你叫停。每轮都能回看交出的文件、网页回复和 Codex 的跟进。更新电脑上的官网扩展后，公式也能完整带回。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':

@@ -68,6 +68,7 @@ $env:PYTHONUTF8 = '1'
 & $py -B tests/wakeui316.py $bin
 node tests/worker315.cjs
 & $py -B tests/web315.py
+& $py -B tests/markup319.py
 & $py -B tests/ui3151.py $bin
 & $py -B tests/drag3152.py $bin --fixed
 .\tests\installer.ps1
