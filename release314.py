@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.17.0')
+ a.add_argument('--version',default='3.17.1')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'

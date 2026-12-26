@@ -301,7 +301,9 @@ function age316(span){
  const age=Math.max(0,Math.floor(Date.now()/1000-Number(span.dataset.at)));
  const text=age<10?'刚刚':age<60?age+' 秒前':age<3600?Math.floor(age/60)+' 分钟前':Math.floor(age/3600)+' 小时前';
  const count=Number(span.dataset.count);
- span.textContent=[count?'记录到 '+count+' 次操作':'',span.dataset.at?('上次活动在'+text+(age>=90?'，等待新输出':'')):'正在等待首次进展'].filter(Boolean).join(' · ')
+ const coverage=span.dataset.coverage;
+ const actions=coverage==='loading'?'正在统计本轮操作':count?(coverage==='recent'?'近期记录到 ':'记录到 ')+count+' 次操作':'';
+ span.textContent=[actions,span.dataset.at?('上次活动在'+text+(age>=90?'，等待新输出':'')):'正在等待首次进展'].filter(Boolean).join(' · ')
 }
 function progressView316(t,old){
  const c=t.chat,live=!!(c.running||c.execution?.external);
@@ -342,7 +344,7 @@ function progressView316(t,old){
  const box=el('details','progress316'+(live?' live316':''),el('summary','',cap,preview),detail);
  if(live){
    const age=el('div','age316');
-   age.dataset.at=stamp||'';age.dataset.count=p.count||0;age316(age);box.firstChild.append(age)
+   age.dataset.at=stamp||'';age.dataset.count=p.count||0;age.dataset.coverage=p.coverage||'';age316(age);box.firstChild.append(age)
  }
  box.dataset.key=t.key+'@'+(p.startedAt||c.execution?.turn37||'');
  const before=old?.querySelector('.progress316');

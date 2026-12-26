@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 WINDOW = 8 * 1024 * 1024
+REPLAY_STEP = 8 * 1024 * 1024
 MAX_LINE = 512 * 1024
 KEEP = 12
 ACTIONS = {
@@ -110,6 +111,9 @@ class Tail:
         self.state = {}
         self.turn = self.root = ''
         self.ended = False
+        self.older = None
+        self.replay = None
+        self.pending = False
 
     def event(self, obj, tid):
         data = obj['payload']
@@ -119,6 +123,8 @@ class Tail:
         turn = data.get('turn_id') or ''
         root = data.get('root_turn_id') or turn
         if event == 'task_started':
+            if root and root == turn:
+                self.older = self.replay = None
             if root != self.root:
                 self.state = {}
             self.state.pop('endedAt', None)
@@ -176,49 +182,120 @@ class Tail:
         elif isinstance(kind, str):
             record(self.state, kind[:1].lower() + kind[1:], at)
 
-    def read(self, path, tid):
+    def consume(self, f, tid, end, budget):
+        # Budget ends between records. A partial last line stays pending until
+        # the writer finishes it, including when it contains split UTF-8.
+        stop = min(end, self.pos + budget)
+        f.seek(self.pos)
+        while self.pos < stop:
+            line = f.readline(min(end - self.pos, MAX_LINE))
+            if not line:
+                break
+            if not line.endswith(b'\n'):
+                if len(line) < MAX_LINE:
+                    break
+                self.skip = True
+                self.pos += len(line)
+                continue
+            self.pos += len(line)
+            if self.skip:
+                self.skip = False
+                continue
+            if b'"event_msg"' not in line[:256] or b'"Reasoning"' in line[:384]:
+                continue
+            try:
+                obj = json.loads(line)
+                if obj.get('type') == 'event_msg':
+                    self.event(obj, tid)
+            except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                continue
+
+    def find_start(self, f, tid, end):
+        # Search one strip per tick. Overlap includes the JSON header and a
+        # split marker, without treating text quoted in another event as a start.
+        high = self.older
+        self.older = low = max(0, high - REPLAY_STEP)
+        left = max(0, low - 4096)
+        f.seek(left)
+        block = f.read(min(end, high + 32) - left)
+        i = len(block)
+        while True:
+            i = block.rfind(b'"task_started"', low-left, i)
+            if i < 0:
+                return
+            if i >= high-left:
+                continue
+            begin = block.rfind(b'\n', 0, i) + 1
+            if not begin and left:
+                continue
+            f.seek(left + begin)
+            line = f.readline(min(end - left - begin, MAX_LINE))
+            if not line.endswith(b'\n'):
+                continue
+            try:
+                obj = json.loads(line)
+                data = obj['payload']
+                if (obj.get('type') != 'event_msg' or data.get('type') != 'task_started'
+                        or data.get('thread_id', tid) != tid):
+                    continue
+                turn = data.get('turn_id')
+                root = data.get('root_turn_id') or turn
+            except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+                continue
+            if not turn or (self.root and self.root != root and self.turn != self.root):
+                self.older = 0
+                return
+            if root == turn:
+                self.replay = Tail()
+                self.replay.pos = left + begin
+                return
+
+    def recover(self, f, tid):
+        # The hot tail keeps following the writer. Publish the historical pass
+        # only once it reaches the exact same byte and the same turn.
+        if self.replay is None and self.older:
+            self.find_start(f, tid, self.pos)
+        shadow = self.replay
+        if shadow is None:
+            return
+        shadow.consume(f, tid, self.pos, REPLAY_STEP)
+        if shadow.pos < self.pos:
+            return
+        self.replay = None
+        self.older = 0
+        if shadow.ended or not shadow.turn or (self.turn and self.turn != shadow.turn):
+            return
+        self.older = None
+        self.turn, self.root = shadow.turn, shadow.root
+        self.state, self.times = shadow.state, shadow.times
+
+    def read(self, path, tid, active=False):
         st = path.stat()
         signature = st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
-        if signature == self.signature:
+        if signature == self.signature and not self.pending and not (active and not self.ended and (self.older or self.replay)):
             return
-        if (self.signature is None or signature[:2] != self.signature[:2]
-                or st.st_size <= self.signature[2]):
+        if signature != self.signature and (self.signature is None or signature[:2] != self.signature[:2]
+                                           or st.st_size <= self.signature[2]):
             self.__init__()
-        if st.st_size - self.pos > WINDOW:
+        if st.st_size - self.pos > WINDOW and not (active and self.signature):
+            # Skip to the visible end first. Never splice an unobserved range
+            # into the previous turn, even if the file grew in a single write.
+            self.__init__()
             self.pos = st.st_size - WINDOW
             self.skip = True
-            # The skipped range may have contained a new turn boundary.
-            self.turn = self.root = ''
-            self.ended = False
-            self.state = {}
+            self.older = st.st_size
         with path.open('rb') as f:
-            f.seek(self.pos)
-            while self.pos < st.st_size:
-                line = f.readline(min(st.st_size - self.pos, MAX_LINE))
-                if not line:
-                    break
-                if not line.endswith(b'\n'):
-                    if len(line) < MAX_LINE:
-                        break
-                    self.skip = True
-                    self.pos += len(line)
-                    continue
-                self.pos += len(line)
-                if self.skip:
-                    self.skip = False
-                    continue
-                if b'"event_msg"' not in line[:256] or b'"Reasoning"' in line[:384]:
-                    continue
-                try:
-                    obj = json.loads(line)
-                    if obj.get('type') == 'event_msg':
-                        self.event(obj, tid)
-                except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
-                    continue
+            old = self.pos
+            self.consume(f, tid, st.st_size, WINDOW)
+            # A large tool result can exceed a whole read budget. On the live
+            # cursor, drain it in slices without forgetting earlier actions.
+            self.pending = self.pos < st.st_size and self.pos - old >= WINDOW
+            if active and not self.ended and self.older is not None:
+                self.recover(f, tid)
         self.signature = signature
 
 
-def scan(cursors, sources):
+def scan(cursors, sources, active=()):
     for tid in cursors.keys() - sources.keys():
         del cursors[tid]
     result = {}
@@ -227,13 +304,17 @@ def scan(cursors, sources):
             cursors[tid] = (path, Tail())
         tail = cursors[tid][1]
         try:
-            tail.read(Path(path), tid)
+            tail.read(Path(path), tid, tid in active)
         except (OSError, ValueError):
             cursors.pop(tid, None)
             continue
         # Immutable snapshots cross the worker/event loop boundary.
-        result[tid] = (tail.turn, tail.ended, dict(tail.state, steps=list(tail.state.get('steps', []))),
-                       tail.times.copy())
+        state = dict(tail.state, steps=list(tail.state.get('steps', [])))
+        if tail.pending:
+            state['coverage'] = 'loading'
+        elif tail.older is not None:
+            state['coverage'] = 'loading' if tid in active and not tail.ended and (tail.older or tail.replay) else 'recent'
+        result[tid] = (tail.turn, tail.ended, state, tail.times.copy())
     return result
 
 
@@ -243,11 +324,14 @@ async def monitor(n):
         sources = {c['native']: n.sources37[c['native']] for c in n.chats.values()
                    if c.get('provider') in ('codex', 'route') and not c.get('readonly')
                    and c.get('native') in n.sources37}
-        snapshot = await asyncio.to_thread(scan, cursors, sources)
+        active = {c.get('native') for c in n.chats.values() if c.get('isolated37')
+                  or c.get('serviceTurn35') or c.get('external') or c.get('id') in n.locks}
+        snapshot = await asyncio.to_thread(scan, cursors, sources, active)
         if snapshot != n.turnlogs:
             n.turnlogs = snapshot
             n.changed()
-        await asyncio.sleep(1.5)
+        catching_up = any(state.get('coverage') == 'loading' for _, _, state, _ in snapshot.values())
+        await asyncio.sleep(.15 if catching_up else 1.5)
 
 
 def display(node, c, rows, control, execution):

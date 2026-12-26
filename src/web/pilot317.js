@@ -82,7 +82,7 @@ const pilot317=(()=>{
  }
  function progress(t){
    const c=t.chat,p=c?.progress316||{},last=p.steps?.at(-1),note=dim('');
-   note.dataset.at=seen316(p)||'';note.dataset.count=p.count||0;
+   note.dataset.at=seen316(p)||'';note.dataset.count=p.count||0;note.dataset.coverage=p.coverage||'';
    if(live315(t))age316(note);else note.textContent=statusTime(p.endedAt||t.at);
    const card=el('section','task317',bar(el('b','',name(t)),el('span','mode317',phase(t))),
      dim(where(t)),plain(short(last?.text||p.activity||(!live315(t)&&recentAnswer(t))||'暂无公开进展。',290)),note);

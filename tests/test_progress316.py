@@ -97,6 +97,82 @@ class TestLog(unittest.TestCase):
         self.path.unlink()
         self.assertEqual(turnlog.scan(self.cursors, {'thread': self.path}), {})
 
+    def follow(self, loops=1):
+        for _ in range(loops):
+            turn, _, state, _ = turnlog.scan(self.cursors, {'thread':self.path}, {'thread'})['thread']
+            if state.get('coverage') != 'loading':
+                break
+        return turn, state
+
+    @patch.object(turnlog, 'WINDOW', 1024)
+    @patch.object(turnlog, 'REPLAY_STEP', 1024)
+    def test_reopen_live_turn_while_writer_appends(self):
+        action = line('item_completed', item=dict(type='CommandExecution', stdout='SECRET'))
+        self.scan(line('task_started','before') + comment('earlier','before') + line('task_started')
+                  + action*44 + comment('earliest') + b'X'*1600 + b'\n' + comment('latest') + action)
+        self.assertEqual(self.cursors['thread'][1].state['count'], 1)
+        first = self.follow()[1]
+        self.assertEqual(first['coverage'], 'loading')
+        self.assertEqual(first['steps'][-1]['text'], 'latest')
+        with self.path.open('ab') as f:
+            f.write(action + comment('进展')[:-3])
+        turn,state = self.follow(40)
+        self.assertNotIn('coverage',state)
+        self.assertEqual((turn,state['count']),('t',46))
+        self.assertEqual([s['text'] for s in state['steps']], ['earliest','latest'])
+        self.assertNotIn('SECRET',str(state))
+        self.assertEqual(first['count'],1)
+        with self.path.open('ab') as f:
+            f.write(comment('进展')[-3:] + action)
+        last=self.follow()[1]
+        self.assertEqual(last['count'],47)
+        self.assertEqual(last['steps'][-1]['text'],'进展')
+        self.assertEqual(self.follow()[1],last)
+
+    @patch.object(turnlog, 'WINDOW', 1024)
+    @patch.object(turnlog, 'REPLAY_STEP', 1024)
+    def test_active_append_burst_and_recovery_after_rotation(self):
+        action = line('item_completed', item=dict(type='FileChange'))
+        self.scan(line('task_started') + action)
+        with self.path.open('ab') as f:
+            f.write(action*60 + b'X'*(turnlog.MAX_LINE+3) + b'\n' + action)
+        self.assertEqual(self.follow()[1]['coverage'], 'loading')
+        self.assertEqual(self.follow(30)[1]['count'],62)
+        self.cursors.clear()
+        self.assertEqual(self.follow()[1]['coverage'], 'loading')
+        self.path.write_bytes(line('task_started','fresh') + comment('fresh','fresh'))
+        turn,state=self.follow()
+        self.assertEqual(turn,'fresh')
+        self.assertNotIn('coverage',state)
+        self.assertNotIn('count',state)
+
+    @patch.object(turnlog, 'WINDOW', 1024)
+    @patch.object(turnlog, 'REPLAY_STEP', 1024)
+    def test_cold_continuation_and_new_turn_superseding_replay(self):
+        action = line('item_completed', item=dict(type='WebSearch'))
+        self.path.write_bytes(line('task_started') + action*23 + line('task_complete')
+                              + line('task_started','next',root_turn_id='t') + comment('续','next'))
+        self.assertEqual(self.follow()[1]['coverage'],'loading')
+        turn,state=self.follow(30)
+        self.assertEqual((turn,state.get('count')),('next',23))
+        self.assertNotIn('coverage',state)
+        self.cursors.clear()
+        self.assertEqual(self.follow()[1]['coverage'],'loading')
+        with self.path.open('ab') as f:
+            f.write(line('task_started','other') + comment('new','other'))
+        turn,state=self.follow(30)
+        self.assertEqual(turn,'other')
+        self.assertNotIn('count',state)
+        self.assertNotIn('coverage',state)
+
+    @patch.object(turnlog, 'WINDOW', 1024)
+    @patch.object(turnlog, 'REPLAY_STEP', 1024)
+    def test_marker_missing_and_other_thread_do_not_invent_a_total(self):
+        self.scan(line('task_started',thread_id='different') + b'X'*4055 + b'\n' + comment('latest'))
+        state=self.follow(15)[1]
+        self.assertEqual(state['coverage'],'recent')
+        self.assertEqual(self.follow()[1],state)
+
 
 class TestLive(unittest.IsolatedAsyncioTestCase):
     async def test_live_and_trailing_delta(self):

@@ -1,12 +1,16 @@
 # 验证记录与复验方法
 
+## 3.17.1 长回合恢复
+
+运行 `python -m unittest discover -s tests -p test_progress316.py`。覆盖应用重启后补齐较早操作、并发追加、分段写入、同一次任务的后续回合、切换任务、文件替换和缺失起点。没有可靠起点时只显示近期统计。
+
 ## 3.17.0 问 Mesh 与阅读接续
 
 `test_operator317.py` 检查密钥隔离、输入处理、返回校验、并发和撤权。`test_live3163.py` 补充本人设备、隐藏聊天和官网权限测试。`python tests/operator317_ui.py` 启动临时客户端，检查阅读接续、时间线和撤权，也可传入构建好的 Mesh-Core 路径。默认不调用模型。只有显式指定环境变量 `MESH_TEST_KEY_FILE` 指向本机密钥文件时，才会做两次可能计费的真实 API 调用，分别解析指令和总结测试用的虚构样本。请勿把密钥文件放在仓库里。
 
 ## 3.16.3 长任务同步、设备权限和空闲更新
 
-使用 `python tests/pair3163.py dist/Mesh-3.17.0/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
+使用 `python tests/pair3163.py dist/Mesh-3.17.1/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
 
 `test_live3163.py` 用两个独立目录和两套设备密钥测试实际加密收发。刻意漏掉一次进展、倒序送达、清空接收基准和撤销共享，验证下一次同步能补齐且不能越权。另测大日志起始时间、操作脱敏、付费模型和官网权限、访客、撤权、预约及取消更新。
 
@@ -48,7 +52,7 @@ Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤�
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.17.0/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.17.1/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
@@ -64,7 +68,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.17.0.exe $bin
+& $py -B tests/download.py dist/Mesh-3.17.1.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -75,7 +79,7 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.17.0.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.17.1.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
@@ -105,7 +109,7 @@ try {
 
 使用 Node 24 运行 `node tests/releases.mjs`。测试在内存数据库中执行，验证旧版保留、下载中切换、缺件、内容不符、签名错误、降级及自建回退。加 `--release` 检查本地 `dist/github`，加 `--github` 则从公开 GitHub 发行页下载正式包并验证重组结果。
 
-用 `python tests/check_updates.py --version 3.17.0` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
+用 `python tests/check_updates.py --version 3.17.1` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
 
 ## 改动后的最小复测
 
