@@ -6,6 +6,8 @@
 
 这就是 Mesh 要解决的事。每台电脑继续使用自己的文件、工具、账号和模型。Mesh 负责找到对应的对话，把选定的材料送过去，跟踪回复，让你知道下一步轮到谁。
 
+**记不清任务在哪台电脑上？** 点「问 Mesh」，输入“哪段对话在等我处理”或“找出能源研究，交给 Gemini 评审”。电脑负责调用可选的 OpenAI API，设备和对话由 Mesh 在本地匹配。查看进展、待办和协作时间线可以直接点，不消耗 API 额度。[配置、费用和操作范围](docs/日常使用.md#问-mesh)
+
 **出门前关了浏览器，也能继续交接。** 在 Windows 的「设置 → 自动唤醒浏览器」里为官网选择对应的 Chrome 或 Edge 个人资料。只要电脑保持登录、联网、不休眠，Mesh 在后台运行，遇到等收发的任务就会尝试打开对应的浏览器。[设置及排查方法](docs/网页收发.md#离线时自动打开浏览器)
 
 [下载 Windows x64 安装器](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Windows-x64.exe) · [下载 Android APK](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Android.apk) · [所有版本与校验值](https://github.com/PoesisQ/Mesh/releases) · [使用指南](docs/workflows.md) · [技术架构](docs/architecture.md)

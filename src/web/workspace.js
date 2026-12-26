@@ -250,7 +250,7 @@ function activity(){
 
 function enterThread(id,cid){
  if(modal.open)close();if(view!=='thread')lastView=view;
- threadKey={id,cid};main.replaceChildren();viewTo('thread')
+ threadKey={id,cid};main.replaceChildren();viewTo('thread');pilot317.mark(id,cid)
 }
 const thoughtNames={minimal:'很低',low:'低',medium:'中等',high:'高',xhigh:'超高',max:'最高'};
 function modelName(t){
@@ -837,7 +837,7 @@ function route313(link){
        section.append(el('small','',sub.filter(Boolean).join(' · ')),el('b','',titleOf(t)),bar(open,ready?action:dim(target?.reason3151?'对方'+target.reason3151:'对方只读')));
        return section
      }
-     box.append(side(a,b),el('span','swap313','↕'),side(b,a));
+     box.append(side(a,b),el('span','swap313','↕'),side(b,a),btn('协作时间线',()=>pilot317.timeline([a,b]),'link'));
      const r=a.ds313?a:b,t=a.ds313?b:a;
      if(r.ds313&&!t.site&&!t.ds313&&r.id===t.id&&canWrite(t))box.append(btn('继续多轮研究',()=>studio313(r.id,r.source,r.sid,t.chat.provider,'',t.cid)));
      const web=a.site?a:b.site?b:null,native=a.site?b:a;
@@ -1528,6 +1528,7 @@ function workStart315(){
  panel.append(listItem('spark','解释一次','选一段对话或文件，让网页 AI 解释',()=>pairWeb315(false)),
    listItem('out','转交或同发','把消息和附件发给一位或多位助手',()=>assign()),
    listItem('link','来回评审','选起草方和评审方，设定修订轮数',()=>reviewStart315()));
+ panel.append(listItem('chat','协作时间线','查看各助手的进展和交接',()=>pilot317.timeline()));
  main.append(panel);
  const tools=el('details','tools315',el('summary','','记录与工具'));
  if(privateLocal())tools.append(btn('网页交接记录',jobs32,'link'));

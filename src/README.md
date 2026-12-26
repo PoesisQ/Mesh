@@ -36,6 +36,9 @@
 
 ## 交付和协作
 
+- [pilot317.py](pilot317.py) 负责本机凭据、意图解析与只读总结。密钥和接续位置分开写进 Vault。密钥只传给固定的 OpenAI Responses 接口，禁用重定向，发送时设置 `store=false`。意图模式通过 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) 限定字段，另在宿主机复核字段、枚举和待发原文。总结模式只返回文本。客户端 [pilot317.js](web/pilot317.js) 从当前授权目录解析目标，复用原生编辑器、回合控制和网页交接。模型没有任意 API、命令或文件入口。
+- 远程请求走 `native34` 的临时回执。设备必须具备本人控制权限，提供密钥的电脑还需允许共享。请求发出前和结果返回时均核验授权与版本。网络超时不会自动重发付费请求。时间线单独检查官网连接的读写权限，传回状态和数量，接续位置按可见目录过滤。
+
 - [reader39.py](reader39.py) 处理本机显式点击与安卓下载入口。[references398.py](references398.py) 按远端设备、原对话、引用和权限选择文件。两者的文件读取范围需要分别测试。
 - [parcels.py](parcels.py) 记录成果版本和投递。[bundle310.py](bundle310.py) 形成文档依赖图。[delivery310.py](delivery310.py) 准备适合网页阅读的原件、索引和图版。[evidence399.py](evidence399.py) 把材料同指定助手修订关联。
 - [webread311.py](webread311.py) 负责官网阅读。[webhistory3102.py](webhistory3102.py) 只查本机 Mesh 的交接历史。这两个模块回答的是不同问题。

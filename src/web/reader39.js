@@ -392,6 +392,7 @@ function head39(t,nav,top,tools,old){
  const out=action39('files39','对话成果',()=>outputPage(t),'out39');
  out.append(el('span','','成果'));
  nav.append(action39('back','返回',()=>viewTo(lastView)),top,out,action39('send','转交或同发',()=>fromThread31(t),'send39'),action39('dots','对话选项',more,'moreButton39'));
+ tools.append(btn('问 Mesh',()=>pilot317.open(t),'link'));
  const actions=el('div');liveTools34(actions,t);
  for(const b of [...actions.children]){
    if(c.running&&!b.matches('button'))continue;

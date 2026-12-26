@@ -46,6 +46,55 @@ class Peers(unittest.IsolatedAsyncioTestCase):
         self.a.index36.version=1
         return c
 
+    async def test_operator317_remote_authorization(self):
+        import pilot317, json, owner34
+        self.tx.approve(self.tx.code,True)
+        edge=self.tx.edge
+        p=self.a.operator317
+        fake='sk-'+'a'*32
+        p.configure(dict(key=fake,share=True))
+        c=self.chat()
+        library392.focus(edge,c['id'])
+        pilot317.mark(self.a,c['id'],edge)
+        exported=edge.export()['catalog']
+        self.assertTrue(exported['operator317']['ready'] and exported['resume317']['here'])
+        self.assertNotIn(fake,str(exported))
+        self.assertFalse(pilot317.resume(self.a)['here'])
+        async def call(data):
+            q=dict(id=fabric.uid(),grant=edge.version,until=fabric.now()+10,action='operator317',data=data)
+            rr=dict(id=q['id'],state='running')
+            await owner34.remote_native(edge,q,rr)
+            return rr
+        with patch.object(pilot317,'post',return_value=('ok',5)) as api:
+            for cmd in ['status','save','remove']:
+                self.assertEqual((await call(dict(cmd=cmd)))['state'],'refused')
+            brief=dict(cmd='brief',text='Summarize',excerpt='A')
+            self.assertEqual(json.loads((await call(brief))['reply'])['summary'],'ok')
+            edge.share(c['id'],'none')
+            self.assertFalse(pilot317.resume(self.a,edge))
+            self.assertEqual((await call(dict(cmd='mark',cid=c['id'])))['state'],'refused')
+            library392.configure(self.a,self.tx,'read')
+            self.assertEqual((await call(brief))['state'],'refused')
+            self.assertNotIn('operator317',edge.export()['catalog'])
+            self.assertEqual(api.call_count,1)
+
+    async def test_personal_timeline(self):
+        import pilot317
+        self.tx.approve(self.tx.code,True)
+        a=self.a.auto
+        url='https://chatgpt.com/c/12345678-1234-1234-1234-123456789012'
+        a.bind(dict(profile='1'*32,url=url,title='Review thread'))
+        r=next(iter(a.routes.values()))
+        a.command(dict(cmd='save',id=r['id']))
+        a.jobs.rows['x']=dict(id='x',rev=1,filed=True,site='ChatGPT',title='private question',phase='received',
+                              created=1,changed=2,profile34=r['profile'],url=url,auto=r['id'])
+        items=pilot317.web_events(self.tx.edge)
+        self.assertEqual(len(items),1)
+        self.assertNotIn('private question',str(items))
+        self.assertNotIn(url,str(items))
+        a.command(dict(cmd='save',id=r['id'],peers396=[]))
+        self.assertFalse(pilot317.web_events(self.tx.edge))
+
     def test_pair_scope(self):
         with self.assertRaises(fabric.Problem):self.tx.approve('wrong',True)
         self.assertFalse(self.tx.trusted)

@@ -297,14 +297,15 @@ function home36(){
  main.querySelector('.map36')?.clean36?.();
  header36();clearTimeout(timer36);
  if(device36&&!lookup(device36))device36='';
- const q=input('搜索项目、对话和文件',query36);q.type='search';
- const search=el('div','query36',icon36('search'),q,el('kbd','','Ctrl K'));
+ const q=input(matchMedia('(max-width:370px)').matches?'搜索对话、文件':'搜索项目、对话和文件',query36);q.type='search';
+ const ask=btn('问 Mesh',()=>pilot317.open(),'ask317');
+ const search=el('div','query36',icon36('search'),q,el('kbd','','Ctrl K'),ask);
  const top=el('div','top36',el('div','mast37',el('h1','','Workspace')),search,action36('plus','新对话',()=>newThread(),'primary'));
  let area=div(),alerts=el('div','homeAlerts395'),display=div(),tabs=el('div','tabs36');
  const content=el('section','content36',tabs,display);
  const extra=el('div','extra36');
  if(state.history.length)extra.append(btn('最近动态',activity,'link'));
- const stopped=div();alerts.append(stopped);
+ const stopped=div();alerts.append(stopped);pilot317.resume(alerts);
  main.replaceChildren(top,area,alerts,content,extra);alerts3102(stopped);
  for(const r of newReplies31().slice(0,3))alerts.append(replyItem31(r));
  for(const j of book.runs.filter(x=>!x.archived&&finished31(x)<x.targets.length).slice(0,2))alerts.append(runItem(j));

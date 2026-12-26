@@ -14,7 +14,7 @@ function glyph38(button,k,name){button.replaceChildren(svg38(k));button.setAttri
 function apply38(p){
  mode38=p;let tone=p==='system'?(system38.matches?'dark':'light'):p;
  root38.dataset.tone=tone;root38.style.colorScheme=tone;
- document.querySelector('meta[name="theme-color"]').content=tone==='dark'?'#14151a':'#f8f9fc';
+ document.querySelector('meta[name="theme-color"]').content=tone==='dark'?'#111111':'#f8f9fc';
  let t=document.getElementById('theme38');if(t){glyph38(t,mode38,'外观，'+themeNames38[p]);t.title='外观 · '+themeNames38[p]}
  app38?.postMessage?.(tone);window.kiwiAndroid39?.tone(tone)
 }
@@ -468,6 +468,7 @@ function preferences38(d){
  tones.onchange=()=>theme38(tones.value);
  d.append(deviceName,field('外观',tones));
  if(window.kiwiAndroid39||privateLocal())d.append(updates314.entry());
+ if(privateLocal())d.append(btn('Mesh 助手',pilot317.settings,'entry314'));
  if(state.pocket){
    const name=input('设备名称',state.name);name.maxLength=30;
    d.append(field('设备名称',name),btn('保存',()=>act({op:'rename',name:name.value}),'primary'),dim(window.kiwiAndroid39?'卸载应用会移除配对和未另存的文件。':'清除浏览器数据会移除这台设备上的文件。'))
@@ -482,9 +483,9 @@ function preferences38(d){
    for(let [k,x]of Object.entries(state.me.errors))more.append(dim(label[k]+' · '+message(x)));
    d.append(more);login33(d)
  }
- if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.16.3'));
+ if(window.kiwiAndroid39)d.append(btn('扫描连接码',connection38),el('small','dim','Mesh · Android 3.17.0'));
  if(state.kind)d.append(btn('退出并忘记网格',()=>ask('忘记这个网格','将清除本机的配对和授权。','退出网格',()=>act({op:'leave'},'已退出')),'danger'));
- if(privateLocal())d.append(bar(el('small','','Mesh 3.16.3 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
+ if(privateLocal())d.append(bar(el('small','','Mesh 3.17.0 · '+(state.room||'本机')),btn('彻底退出 Mesh',()=>ask('退出并断开连接？','执行中的任务会停止。只关窗口，手机还能连接。','退出 Mesh',async()=>{
     blocked=true;try{await api({op:'exit'})}catch{}close();main.replaceChildren(empty('已退出。双击 Mesh 可重新打开。'));document.querySelector('header').hidden=true;app38?.postMessage?.('close')
  }),'link')))
 }

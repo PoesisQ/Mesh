@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from native import check
 
-VERSION='3.16.3'
+VERSION='3.17.0'
 INTERVAL=6*3600
 CHUNK=20*1024**2
 def version(s):
@@ -71,6 +71,7 @@ def download(base,d,folder,progress,get=read):
         with contextlib.suppress(OSError):tmp.unlink()
 def busy(server):
     n=server.n
+    if getattr(getattr(n,'operator317',None),'busy',None):return True
     if n.jobs or n.pendingUploads or n.panels or server.auto.progress:return True
     if server.transfer38.lock.locked():return True
     if any(x.get('running') or (x.get('execution')or{}).get('inFlight') for x in n.chats.values()):return True

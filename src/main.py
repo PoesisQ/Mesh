@@ -9,6 +9,7 @@ from fabric import Node,PORT,untoken
 import nearby,parcels,webjobs,workbook,resident,transfers
 from switchboard import asset,HEADERS
 import desktop38,reader39,dsh312,upgrade314,managed316
+import pilot317
 def qr(text):
     stream=io.BytesIO()
     segno.make(text,error='m',micro=False).save(stream,kind='png',scale=6,border=4)
@@ -45,6 +46,7 @@ class Server:
             from browserwake import BrowserWake
             self.auto.wake=BrowserWake(self.auto)
         node.dsh312=dsh312.Manager(node);self.upgrades=upgrade314.Updater(self)
+        node.operator317=pilot317.Operator(node)
         node.pending37={};node.sources37={};node.turnlogs={};node.starts316={}
         node.index36=catalog36.Index(node);node.windows36=window36.Windows(node)
     def task(self,c):
@@ -52,6 +54,13 @@ class Server:
     async def action(self,a):
         n=self.n;op=a['op'];who=a.get('to','')
         if op=='upgrade314':return await self.upgrades.command(a)
+        if op=='operator317':
+            data=a['data']
+            if who:
+                check(who in n.contacts and data.get('cmd') in ('plan','brief','mark','timeline'),'REVOKED')
+                return await pilot317.remote(n.contacts[who].edge,data)
+            if data.get('cmd')=='mark':return pilot317.mark(n,data.get('cid'))
+            return await n.operator317.command(data)
         if op=='browserWake':
             check(self.auto.wake and not who,'DESKTOP_ONLY')
             return await self.auto.wake.command(a)
@@ -111,7 +120,8 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.3',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),operator317=n.operator317.available(),resume317=pilot317.resume(n),
+                        pending312=n.dsh312.badge(),desktopVersion='3.17.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'

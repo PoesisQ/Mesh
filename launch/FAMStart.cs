@@ -83,7 +83,7 @@ class FamStart : Form {
     string origin,fail;
     bool loaded,ready;
     Rectangle closeRect, retryRect;
-    static Color light=Color.FromArgb(248,249,252),dark=Color.FromArgb(20,21,26);
+    static Color light=Color.FromArgb(248,249,252),dark=Color.FromArgb(17,17,17);
     [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr hwnd,IntPtr region,bool redraw);
     [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l,int t,int r,int b);
     [DllImport("gdi32.dll")] static extern IntPtr CreatePolygonRgn(Point[] pts,int count,int winding);

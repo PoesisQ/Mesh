@@ -9,10 +9,19 @@
  font-family:var(--type);font-optical-sizing:auto;scrollbar-color:var(--rim38) transparent
 }
 :root[data-tone=dark],:root[data-tone=dark] body{
- --bg:#14151a;--sheet:#202228;--ink:#eceff6;--muted:#b1b8c9;--rule:#333845;
- --mild:#292d37;--soft:#31416d;--blue:#b4c5ff;--on38:#132864;--bolder:#d3dfff;
- --warn38:#ffb6b2;--warnBg38:#552a31;--field38:#2a2e3a;--map38:#1e263c;--hover38:#2c3345;
- --branch38:#6077b7;--rim38:#424b60;--veil38:#04060cb8;--float38:#303440;--focus38:#a9bfff
+ --bg:#111111;--sheet:#232323;--ink:#f3f3f3;--muted:#aeaeae;--rule:#353535;
+ --mild:#282828;--soft:#363636;--blue:#e6e6e6;--on38:#171717;--bolder:#f2f2f2;
+ --warn38:#ffb6ad;--warnBg38:#4b2926;--field38:#2c2c2c;--map38:#191919;--hover38:#303030;
+ --branch38:#636363;--rim38:#505050;--veil38:#000000ad;--float38:#323232;
+ --focus38:#a6dac9;--live38:#a6dac9;--selected38:#20362f
+}
+/* Keep the large planes achromatic. Colour marks selection and live work. */
+:root[data-tone=dark] #main .map36{background:var(--map38)}
+:root[data-tone=dark] .map36 .canvas36>svg path:not(.free36,.lit37){stroke:var(--branch38)}
+:root[data-tone=dark] .map36 .canvas36>svg path.lit37{stroke:var(--live38)}
+:root[data-tone=dark] .map36 .canvas36>svg path:not(.free36)+.pin36{fill:var(--live38);stroke:var(--map38)}
+:root[data-tone=dark] #tabs button.active,:root[data-tone=dark] .item3 .isLive36{
+ --soft:var(--selected38);--bolder:var(--live38)
 }
 html{scrollbar-width:thin}
 *{scrollbar-width:thin;scrollbar-color:var(--rim38) transparent}

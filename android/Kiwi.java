@@ -93,7 +93,7 @@ public final class Kiwi extends Activity {
  }
  Intent doc(String mime){return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime);}
  void tone(boolean dark){
-   color=dark?"#14151a":"#f8f9fc";int c=Color.parseColor(color);
+   color=dark?"#111111":"#f8f9fc";int c=Color.parseColor(color);
    root.setBackgroundColor(c);web.setBackgroundColor(c);
    if(Build.VERSION.SDK_INT>=30){
      WindowInsetsController ctrl=getWindow().getInsetsController();
@@ -175,7 +175,7 @@ public final class Kiwi extends Activity {
  }
  void back(){if(finder!=null)stopScan();else if(port!=null)reply("back","");else moveTaskToBack(true);}
  public void onBackPressed(){back();}
- public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&root!=null)tone(color.equals("#14151a"));}
+ public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&root!=null)tone(color.equals("#111111"));}
  protected void onPause(){paused=true;stopScan();web.onPause();super.onPause();}
  protected void onResume(){super.onResume();paused=false;web.onResume();if(updates!=null)updates.resume();if(resumeCamera){resumeCamera=false;scan();}}
  protected void onDestroy(){

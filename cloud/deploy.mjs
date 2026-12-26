@@ -49,7 +49,7 @@ const io=createInterface({input:process.stdin,output:process.stdout});
 try{
  const room=(!dry&&attach?(await local({op:'roomKey'})).room:dry?'e'.repeat(64):await io.question('在 Mesh 的「连接设备」复制部署用的网格编号，粘贴后回车\n')).trim();
  if(!/^[a-f0-9]{64}$/.test(room))throw Error('请输入 64 位编号。不要填入邀请或密钥。');
- const files='always.js app.webmanifest assets311.txt collab.css collab.js compose396.css compose396.js connect.html desk.js dmsans.txt dmsans.woff2 dsh312.css dsh312.js exchanges.js flow.css flow.js han.woff2 highlight3151.js highlight3151.txt icon.svg icon192.png icon512.png index.html katex3111.css katex3111.js katex3111.txt markdown39.js markdown39.txt materials.js math3111.js mobile.js notosanssc.txt official311.js pdf311.js pdf311.txt preview311.js reader311.css reader39.css reader39.js reply395.css reply395.js space.css style.css sw.js updates314.css updates314.js viewer398.html webjobs.js worker311.js workspace.js you.css you.js'.split(' ');
+ const files='always.js app.webmanifest assets311.txt collab.css collab.js compose396.css compose396.js connect.html desk.js dmsans.txt dmsans.woff2 dsh312.css dsh312.js exchanges.js flow.css flow.js han.woff2 highlight3151.js highlight3151.txt icon.svg icon192.png icon512.png index.html katex3111.css katex3111.js katex3111.txt markdown39.js markdown39.txt materials.js math3111.js mobile.js notosanssc.txt official311.js pdf311.js pdf311.txt preview311.js reader311.css reader39.css reader39.js reply395.css reply395.js space.css style.css sw.js updates314.css updates314.js pilot317.js pilot317.css viewer398.html webjobs.js worker311.js workspace.js you.css you.js'.split(' ');
  if(existsSync(join('web','stable314.bin'))){
    files.push('stable314.bin','android39.bin');
    let i=0;
