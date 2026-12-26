@@ -56,7 +56,8 @@ body .utterance:not(.mine) .bodyText{padding-left:29px;max-width:790px}
 .progress316>summary{cursor:pointer;list-style:none;outline-offset:3px;border-radius:8px}
 .progress316>summary::-webkit-details-marker{display:none}
 .cap316,.mark316{display:flex;align-items:center;gap:9px;color:var(--muted);line-height:1.5;font-size:13px}
-.cap316{min-height:40px}
+.cap316{min-height:40px;flex-wrap:wrap;row-gap:2px}
+.age316{margin-top:5px;color:var(--muted);font-size:12px;line-height:1.55;font-variant-numeric:tabular-nums}
 .cap316 strong{font-weight:560}
 .since316:not(:empty){font-size:12px;font-variant-numeric:tabular-nums}
 .since316:not(:empty):before{content:"· ";margin-right:3px}

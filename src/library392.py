@@ -8,6 +8,10 @@ def role(edge):
     saved=edge.link.saved() or {}
     return saved.get('library392','') if edge.link.permitted() else ''
 
+def mine(link):
+    p=link.saved() if link and link.trusted and link.permitted() else None
+    return bool(p and p.get('mine316') is True and p.get('library392')=='control' and not any((p.get('scope34') or {}).values()))
+
 def unpin(edge):
     # Only derived permissions are transient. Explicit shares remain independent.
     for cid in edge.opened392:edge.access.pop(cid,None)
@@ -18,6 +22,8 @@ def clear(edge):
     p=edge.link.saved()
     if p:
         p.pop('library392',None)
+        p.pop('mine316',None)
+        p.pop('dsh312',None)
         p.pop('webRead311',None)
         if hasattr(getattr(edge.core,'auto',None),'reader311'):edge.core.auto.reader311.revoke(edge.link)
         p.pop('hidden392',None)
@@ -32,17 +38,21 @@ def clear(edge):
 
 def sync_models(edge):
     if role(edge)!='control':return
-    # Paid relay models still use the explicit per-model workflow.
-    models={k:[m['id'] for m in edge.engines.get(k,[])] for k in ('codex','agy') if edge.engines.get(k)}
+    providers=('codex','agy','route') if mine(edge.link) else ('codex','agy')
+    models={k:[m['id'] for m in edge.engines.get(k,[])] for k in providers if edge.engines.get(k)}
     edge.services=list(models)
     edge.link.saved()['models']=models
     for cid in edge.opened392:
         if cid in edge.chats:edge.access[cid]=level(edge,edge.chats[cid])
 
 def configure(node,c,mode):
-    check(c.trusted and mode in ('read','control','shared'),'INVALID')
+    check(c.trusted and mode in ('read','control','shared','mine'),'INVALID')
     e=c.edge
     if mode=='shared' and not role(e):return True
+    personal=mode=='mine'
+    hidden=denied(e)
+    writers={k for k,v in e.access.items() if v=='write' and k not in e.opened392}
+    if personal:mode='control'
     e.reset_rights()
     clear(e)
     e.services=[];e.left=UNMETERED if mode=='control' else 0
@@ -50,8 +60,17 @@ def configure(node,c,mode):
     p=c.saved()
     p.update(library392='' if mode=='shared' else mode,models={},daily=0,scope34={},
              browse34=mode=='control',expired=False,until=0,permanent=True)
+    if personal:
+        p.update(mine316=True,webRead311=True,dsh312=True)
+        e.receive=True
+    if hidden and mode!='shared':
+        p['hidden392']=sorted(hidden)
+        for cid in hidden:e.access.pop(cid,None)
     sync_models(e)
-    e.event('access',{'control':'已开放对话与助手','read':'已开放对话阅读','shared':'仅保留逐段共享'}[mode])
+    if personal:
+        for cid in writers-hidden:
+            if cid in e.chats:e.access[cid]=level(e,e.chats[cid])
+    e.event('access','已设为我的设备' if personal else {'control':'已开放对话与助手','read':'已开放对话阅读','shared':'仅保留逐段共享'}[mode])
     node.save()
     return True
 
@@ -109,6 +128,19 @@ def page(edge,start=0,all_rows=None):
 def prepare(edge):
     if not role(edge):return None
     if role(edge)=='control':
+        # Start observing active native conversations on personal devices before
+        # the user opens one. Explicit shares, exclusions and reader pins win.
+        if mine(edge.link):
+            hidden=denied(edge)
+            active=[cid for cid,c in edge.chats.items() if cid not in hidden and (c.get('external') or cid in edge.locks)]
+            for cid in active[-6:]:
+                if cid not in edge.access:
+                    focus(edge,cid)
+                    edge.opened392.move_to_end(cid,last=False)
+        for cid,c in list(edge.chats.items()):
+            q=c.get('async395')
+            if q and q.get('id')!=c.get('answered395') and cid not in denied(edge) and level(edge,c)=='write':
+                focus(edge,cid)
         for cid,key in list(edge.locks.items()):
             ctl=(edge.jobs.get(key)or{}).get('control')
             if ctl and getattr(ctl,'waiting',None) and cid in edge.chats and cid not in denied(edge) and level(edge,edge.chats[cid])=='write':
@@ -134,7 +166,8 @@ def decorate(edge,catalog,info):
     # from history. Keep compatibility with the transport's 3 MiB catalogue envelope.
     if info is not None:
         selected=set(list(edge.opened392)[-4:])
-        cards[:]=[c for c in cards if c['id'] not in edge.opened392 or c['id'] in selected or c['running']]
+        cards[:]=[c for c in cards if c['id'] not in edge.opened392 or c['id'] in selected or c['running']
+                  or c['execution'].get('external') or c['execution'].get('inbox395')]
     if len(encode(catalog))>1900000:
         limit=max(128,400000//max(1,len(cards)))
         for c in cards:

@@ -232,6 +232,7 @@ async function invite(v='all'){
 }
 function device(id){
  panel('设备',d=>{
+   let own=privateLocal();
    function draw(){
      const c=lookup(id);d.replaceChildren();
      if(!c){d.append(empty('设备已离开'));return}
@@ -239,10 +240,19 @@ function device(id){
      d.append(bar(el('h2','',c.name),badge(states[c.state])));
      if(c.trusted&&privateLocal()){
        const role=me.library392;
-       d.append(listItem('link','对话权限',role==='control'?'我的设备 · 全部对话与助手':role==='read'?'只读全部对话':'逐段分享',()=>librarySettings392(c)))
+       d.append(listItem('link','对话权限',c.mine316?'我的设备 · '+(me.webRead311&&me.dsh312&&!me.hidden392?.length?'默认全开':'已自定义'):role==='control'?'原生助手与对话':role==='read'?'只读全部对话':'逐段分享',()=>librarySettings392(c)))
      }
      if(c.state==='offline'){d.append(dim('连接恢复后会自动重连。'),btn('离线信箱',()=>mail313(id)));if(c.trusted&&privateLocal()){d.append(dim('留言和文件最多等 7 天。'+(c.queued?'已排队 '+c.queued+' 项。':'')),row(btn('留言',()=>note(id)),btn('传文件',()=>sendFile(id))));if(c.offline?.turns&&Object.values(c.offline.engines).some(a=>a.length))d.append(btn('上线后交给助手',()=>later33(c),'primary'))}}
-     if(!c.trusted&&c.code&&c.online)d.append(dim('在另一台设备上点开本机名字。两边的核对码要完全一样。'),el('div','key',c.code),btn('核对码一致，连接',()=>act({op:'trust',to:id,code:c.code},'已确认'),'primary'));
+     if(!c.trusted&&c.code&&c.online){
+       d.append(dim('确认两台设备的核对码完全一致。'),el('div','key',c.code));
+       if(privateLocal()){
+         const [flag,line]=check('我的设备 · 默认全开',own);
+         const note=dim('');
+         flag.onchange=()=>{own=flag.checked;note.textContent=own?'可长期读写对话、操作助手和官网、处理审批、收发文件。付费模型会消耗本机额度。':'只收发留言和文件。之后可以单独开放对话。'};
+         flag.onchange();d.append(line,note)
+       }
+       d.append(btn('核对码一致，连接',()=>act({op:'trust',to:id,code:c.code,mine316:own},'已确认'),'primary'))
+     }
      if(c.state==='pending')d.append(dim('在对方设备上点开本机名字，确认核对码。'));
      if(c.state==='paired'&&p.grant){
        if(p.browse34&&!p.index392)d.append(btn('找这台电脑的原生对话',()=>directory34(id),'primary'));

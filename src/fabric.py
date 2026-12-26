@@ -184,6 +184,8 @@ class Edge(Desk):
         import storage35
         transfers.export(self,packet)
         packet['catalog']['supportsRefs398']=True
+        packet['catalog']['supportsPulse316']=True
+        packet['catalog']['mine316']=library392.mine(self.link)
         packet['catalog']['pages310']=True
         if self.errors398:
             packet['catalog']['refErrors398']={k:r for k,(v,r) in self.errors398.items() if v==self.version}
@@ -194,7 +196,7 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.2')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.16.3')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)
@@ -239,6 +241,7 @@ class Contact:
         self.state='confirm';self.last=0;self.high=0;self.seq=0;self.sent=0
         self.seen=now();self.remoteTrust=False;self.verified=False;self.dirty=True;self.synced=False
         self.pulse=node.wake
+        self.base316=None;self.rx316=None;self.resync316=False
         secret=node.private.exchange(x25519.X25519PublicKey.from_public_bytes(bytes.fromhex(pub)))
         key=hashlib.sha256(secret+node.seed).digest()
         self.code=' '.join(sha(key+b'check').upper()[i:i+4] for i in (0,4,8))
@@ -289,10 +292,12 @@ class Contact:
         self.session=uid();self.dirty=True
     def verify_code(self,code):
         check(not self.trusted and self.verified and self.online and self.code.replace(' ','')==str(code).replace(' ','').upper(),'CODE_MISMATCH')
-    def approve(self,code):
+    def approve(self,code,personal=False):
         self.verify_code(code)
         self.node.conf['peers'][self.pub]=dict(name=self.name,until=now()+86400*30,models={})
-        self.edge.reset();self.synced=False;self.node.save()
+        self.edge.reset();self.synced=False
+        if personal is True:library392.configure(self.node,self,'mine')
+        else:self.node.save()
     def block(self):
         transfers.cleanup(self.node,self.pub)
         self.node.conf['peers'][self.pub]={'blocked':True}
@@ -304,12 +309,50 @@ class Contact:
         return dict(id=self.pub,form=self.form,name=(self.saved() or {}).get('name',self.name),state=state,last=self.last,code=self.code if self.verified and not self.trusted else '',
             online=bool(self.online and self.node.live),trusted=self.trusted,peer=a.remote if self.ready else {},
             offline=(self.saved() or {}).get('lastCatalog',{}) if self.trusted and not self.ready else {},
-            queued=len(a.out),daily=(self.saved() or {}).get('daily',0),permanent=(self.saved() or {}).get('permanent',False),
+            queued=len(a.out),daily=(self.saved() or {}).get('daily',0),permanent=(self.saved() or {}).get('permanent',False),mine316=library392.mine(self),
             grant=dict(library392=library392.role(a),webRead311=webread311.access(self),dsh312=dsh312.access(self),hidden392=sorted(library392.denied(a)),scope34=(self.saved() or {}).get('scope34',{}),browse34=bool((self.saved()or{}).get('browse34')),services=a.services,turns=a.left,receive=a.receive,access=a.access,models=(self.saved() or {}).get('models',{}),until=(self.saved() or {}).get('until',0)))
+    def reduce316(self,body):
+        # Only the live fields of an otherwise identical authorized snapshot.
+        # A complete replacement of those fields tolerates a missed update.
+        data=body['data']
+        cat=data['catalog']
+        if (not self.edge.remote.get('supportsPulse316') or getattr(self.node,'folder',None) or
+                data['asks'] or data['receipts'] or not cat['chats']):
+            self.base316=None
+            return
+        stable=[];pulse=[]
+        for row in cat['chats']:
+            fixed=dict(row)
+            pulse.append([row['id'],row['rev'],fixed.pop('progress316',None),fixed.pop('stream','')])
+            stable.append(fixed)
+        stamp=(self.boot,sha(encode(dict(data,catalog=dict(cat,chats=stable)))))
+        base=self.base316
+        if base and base[0]==stamp and now()-base[1]<30 and len(encode(pulse))<512*1024:
+            del body['data']
+            body.update(pulse316=pulse,grant316=cat['grant'],base316=base[2])
+        else:
+            self.base316=(stamp,now(),self.seq)
+            body['base316']=self.seq
+    def apply316(self,d):
+        cat=self.edge.remote
+        if not (self.rx316 and self.rx316==d.get('base316') and cat.get('grant')==d.get('grant316')):
+            self.resync316=True;self.dirty=True;self.node.wake.set()
+            return
+        updates=d['pulse316']
+        check(type(updates)is list and len(updates)==len(cat['chats']) and len(encode(updates))<512*1024,'CATALOG')
+        rows=[]
+        for row,p in zip(cat['chats'],updates):
+            check(isinstance(p,list) and len(p)==4 and p[:2]==[row['id'],row['rev']]
+                  and (p[2] is None or isinstance(p[2],dict)) and isinstance(p[3],str),'CATALOG')
+            rows.append(dict(row,progress316=p[2],stream=p[3]))
+        if rows!=cat['chats']:
+            self.edge.remote=dict(cat,chats=rows);self.node.changed(False)
+        self.edge.remoteAt=now()
     def packet(self,mode='sync'):
         self.seq+=1
         h=':'.join((self.node.pub,self.pub,self.node.boot,self.boot,str(self.seq)))
         body=dict(t=now(),trusted=self.trusted,type=mode)
+        if self.ready and self.resync316:body['resync316']=True
         if self.ready and mode=='sync':
             body['data']=self.edge.export()
             data=body['data']
@@ -320,6 +363,7 @@ class Contact:
                 if len(encode(data['catalog']))>1800*1024:
                     for chat in data['catalog']['chats']:
                         chat.update(rows=bounded(chat['rows'],4096),limited=True,stream='')
+            self.reduce316(body)
         return h+'|'+wrap(self.tx,body,h)
     def read(self,raw):
         h,blob=raw.split('|',1)
@@ -335,9 +379,15 @@ class Contact:
         if self.remoteTrust and not d['trusted']:self.clear()
         self.remoteTrust=d['trusted'] is True;self.last=now()
         if first:self.dirty=True;self.node.changed(False);self.node.wake.set()
+        if first or (self.ready and d.get('resync316')):
+            self.base316=None;self.dirty=True;self.node.wake.set()
+        if self.ready and 'pulse316' in d:
+            self.maintain()
+            self.apply316(d)
         if self.ready and 'data' in d:
             self.maintain()
             self.edge.accept(d['data']);self.synced=True
+            self.rx316=d.get('base316');self.resync316=False
             cat=self.edge.remote
             compact=dict(dsh312=cat.get("dsh312",False),grant=cat['grant'],slices35=cat.get('slices35',False),maxTransfer=cat.get('maxTransfer',0),receive=cat.get('receive',False),turns=cat.get('turns',0),engines=cat['engines'],chats=[{k:v.get(k) for k in ('id','rev','title','provider','model','effort')} for v in cat['chats'] if v.get('access')=='write'])
             if self.saved().get('lastCatalog')!=compact:
@@ -645,6 +695,7 @@ class Node(Desk):
             elif c.boot!=boot:
                 if msg['t']<getattr(c,'introduced',0) or c.online and msg['t']<c.last:return
                 library392.unpin(c.edge)
+                c.base316=c.rx316=None;c.resync316=False
                 c.boot=boot;c.high=0;c.last=0;c.remoteTrust=False;c.verified=False;c.synced=False;c.edge.remote={}
                 c.dirty=True;self.wake.set()
             c.introduced=msg['t'];c.seen=now();c.form='mobile' if msg.get('form')=='mobile' else 'desktop'
@@ -690,7 +741,8 @@ class Node(Desk):
 
     async def loop(self):
         self.live=True;self.error='';self.lastAnn=0
-        for c in self.contacts.values():c.dirty=True
+        for c in self.contacts.values():
+            c.dirty=True;c.base316=None;c.resync316=bool(c.rx316)
         self.changed()
         while True:
             self.wake.clear()

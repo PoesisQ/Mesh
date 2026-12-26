@@ -15,9 +15,19 @@ class Automation:
         jobs.automatic=self
         from webread311 import Reader
         self.reader311=Reader(self)
-    @staticmethod
-    def peers396(r):
-        return r.get('peers396',[r['peer']] if r.get('peer') else [])
+    def personal316(self):
+        import library392
+        return {k for k,c in getattr(self.node,'contacts',{}).items() if library392.mine(c)}
+    def peers396(self,r):
+        # Derived access must disappear when a device is downgraded. Never
+        # materialize it in the route's list of individually approved guests.
+        legacy=r.get('peers396',[r['peer']] if r.get('peer') else [])
+        personal=self.personal316()
+        return sorted((set(legacy)-personal)|(personal-set(r.get('skip316',[]))))
+    def readers316(self,r):
+        personal=self.personal316()
+        inherited={p for p in personal if self.node.contacts[p].saved().get('webRead311')}
+        return sorted(((set(r.get('readers3102',[]))-personal)|(inherited-set(r.get('noRead316',[])))) & set(self.peers396(r)))
     def fresh397(self,p):
         # Remember the last confirmed capability only for opted-in profiles.
         # The delivery lane still requires a fresh poll from a capable extension.
@@ -29,8 +39,9 @@ class Automation:
             live=self.heartbeat.get(r['profile'],0)>now()-40
             if peer:
                 if not (r['enabled'] and peer in self.peers396(r)):continue
-                routes.append(dict(read3102=peer in r.get('readers3102',[]),url=r['url'] if peer in r.get('readers3102',[]) else '',current396=True,newOnly397=bool(r.get('newOnly397')),fresh397=self.fresh397(r['profile']),detected396=r.get('detected396',[]),id=k,title=r['title'],site=r['site'],online=live,model=r.get('model',''),effort=r.get('effort',''),sheetModel35=r.get('sheetModel35',''),sheetEffort35=r.get('sheetEffort35','')))
-            else:routes.append(dict(r,fresh397=self.fresh397(r['profile']),online=live,build=self.builds.get(r['profile'],0)))
+                read=peer in self.readers316(r)
+                routes.append(dict(read3102=read,url=r['url'] if read else '',current396=True,newOnly397=bool(r.get('newOnly397')),fresh397=self.fresh397(r['profile']),detected396=r.get('detected396',[]),id=k,title=r['title'],site=r['site'],online=live,model=r.get('model',''),effort=r.get('effort',''),sheetModel35=r.get('sheetModel35',''),sheetEffort35=r.get('sheetEffort35','')))
+            else:routes.append(dict(r,peers396=self.peers396(r),readers3102=self.readers316(r),fresh397=self.fresh397(r['profile']),online=live,build=self.builds.get(r['profile'],0)))
         return routes
     def route(self,url):return next((r for r in self.routes.values() if r['url']==url and r['enabled']),None)
     def bind(self,p):
@@ -125,6 +136,16 @@ class Automation:
         allowed=list(dict.fromkeys(allowed))
         readers=a.get('readers3102',[p for p in r.get('readers3102',[]) if p in allowed])
         check(isinstance(readers,list) and all(p in allowed for p in readers),'REVOKED')
+        personal=self.personal316()
+        skipped=set(r.get('skip316',[]))
+        no_read=set(r.get('noRead316',[]))
+        if 'peers396' in a:
+            skipped=(skipped-personal)|(personal-set(allowed))
+        if 'readers3102' in a:
+            eligible={p for p in personal if n.contacts[p].saved().get('webRead311')}
+            no_read=(no_read-eligible)|(eligible-set(readers))
+        allowed=[p for p in allowed if p not in personal]
+        readers=[p for p in readers if p not in personal]
         who=allowed[0] if allowed else ''
         names=a.get('names',[])
         check(type(names)is list and len(set(names))==len(names),'DUPLICATE_NAME')
@@ -160,7 +181,7 @@ class Automation:
                 if row.get('auto')==r['id'] and row['phase']!='closed' and not row.get('filed'):self.cancel(row)
         for other in self.routes.values():
             if not r.get('newOnly397') and other!=r and other['url']==r['url'] and other['enabled']:raise Problem('ALREADY')
-        r.update(enabled=True,epoch=uid(),model=model,effort=effort,sheetModel35=sheet,sheetEffort35=level,names=names,fetch=bool(a.get('fetch',True)),
+        r.update(enabled=True,skip316=sorted(skipped),noRead316=sorted(no_read),epoch=uid(),model=model,effort=effort,sheetModel35=sheet,sheetEffort35=level,names=names,fetch=bool(a.get('fetch',True)),
             inlineTables=bool(r['site']=='Gemini' and a.get('inlineTables',False)),csvText=bool(r['site']=='Gemini' and a.get('csvText',False)),cwd=dst,agent=agent,agents396=agents,peer=who,peers396=allowed,readers3102=list(dict.fromkeys(readers)),title=safe_text(a.get('title') or r['title'],200))
         n.save();return True
     def cancel(self,row):

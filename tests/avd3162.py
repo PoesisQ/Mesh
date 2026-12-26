@@ -18,7 +18,7 @@ async def run(exe):
     tid=os.environ['MESH_CHECK_THREAD']
     assert re.fullmatch('[a-z0-9-]{32,48}',tid)
     assert os.environ.get('MESH_DISPOSABLE_AVD')=='yes' and serial=='emulator-5584'
-    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.2' in shell('dumpsys','package',pkg)
+    assert shell('getprop','ro.kernel.qemu')=='1' and '3.16.3' in shell('dumpsys','package',pkg)
     shell('pm','clear',pkg)
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('wm','dismiss-keyguard')
@@ -72,7 +72,8 @@ async def run(exe):
                 strings=[x[0] for x in data if x[0]]
                 steps=[int(m[1]) for s in strings if (m:=re.search(r'记录到\s*(\d+)\s*次操作',s))]
                 stat=dict(live=any('本轮进展' in s for s in strings),clock=sum(bool(re.search(r'\d\d:\d\d',s)) for s in strings),
-                          count=max(steps,default=0),elapsed=any(re.search(r'已用\s*\d+',s) for s in strings))
+                          expanded=any(s=='开始' for s in strings),age=any('上次活动' in s for s in strings),
+                          count=max(steps,default=0),elapsed=any('已用' in s for s in strings))
                 print(stat,flush=True)
                 return stat
             first=stats()
@@ -80,13 +81,16 @@ async def run(exe):
                 hit(by_text('看进展'))
                 time.sleep(.7)
                 first=stats()
-            assert first['live'] and first['clock'] and first['elapsed']
+            assert first['live'] and first['clock'] and first['elapsed'] and first['age'] and first['count']
             for _ in range(10):
                 time.sleep(2)
                 second=stats()
                 if second['count']>first['count']:break
             assert second['count']>first['count'], 'no newly completed operation while observing'
-            hit(by_text('本轮进展'))
+            source=card(await app.post('state'))['progress316']
+            assert second['count']<=source['count']
+            print('Desktop count',source['count'],flush=True)
+            if not second['expanded']:hit(by_text('本轮进展'))
             time.sleep(.6)
             assert any('开始' in x[0] for x in ui())
             print('Android timeline expanded OK',flush=True)

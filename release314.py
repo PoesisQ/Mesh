@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.16.2')
+ a.add_argument('--version',default='3.16.3')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'
@@ -38,7 +38,7 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'Codex 长任务可查看最新进展和最近操作。对话显示每条消息的时间，手机和电脑同步。'}
+ release={'format':1,'version':version,'note':'长任务显示最近操作和活动时间，重连自动补齐进展。新配对的「我的设备」默认全开，Windows 可等任务结束再更新。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':

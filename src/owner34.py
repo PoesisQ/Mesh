@@ -57,7 +57,8 @@ class Control:
         at=int(time.time())
         def apply():
             if self.closed:return
-            turnlog.record(self.public316,kind,at,text)
+            if kind=='started':turnlog.started(self.public316,text,at)
+            else:turnlog.record(self.public316,kind,at,text)
             self.owner.changed()
         self.loop.call_soon_threadsafe(apply)
     def is_set(self):return self.cancel.is_set()
@@ -373,6 +374,16 @@ async def remote_native(edge,req,rr):
             edge.reads312.add(req['id'])
             result=await edge.core.dsh312.command(data,permitted,edge.link)
             permitted()
+        elif action=='connect316':
+            import library392,webread311
+            valid()
+            check(library392.mine(edge.link) and webread311.access(edge.link),'REVOKED')
+            auto=edge.core.auto
+            k=data.get('id')
+            check(isinstance(k,str) and (k not in auto.routes or edge.link.pub in auto.peers396(auto.routes[k])),'REVOKED')
+            bound=auto.command(dict(cmd='connect3151',id=k,url=data.get('url')))
+            check(edge.link.pub in auto.peers396(bound),'REVOKED')
+            result=dict(id=bound['id'])
         elif action=='webRead311':
             valid()
             result=edge.core.auto.reader311.command(data,edge.link.pub)

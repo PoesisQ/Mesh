@@ -296,7 +296,7 @@ function editRoute34(r){
    const allowed=new Set(r.peers396||[r.peer]),peerChoices=[],readChoices=[];
    const devices=state.contacts.filter(v=>v.trusted);
    if(devices.length){
-     d.append(head('允许哪些设备收发'),dim('不勾选时仅限本机。'));
+     d.append(head('允许哪些设备收发'),dim('我的设备默认可用。取消勾选后，这段对话不再共享给它。'));
      for(const device of devices){
        const [on,l]=check(device.name,allowed.has(device.id));d.append(l);peerChoices.push([device.id,on]);
        if(!r.newOnly397){

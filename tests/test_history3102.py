@@ -65,7 +65,7 @@ class Journal(unittest.TestCase):
         row=dict(id='f'*32,url='https://gemini.google.com/app/c1234500',site='Gemini',rev=3,phase='received',auto='aa',profile34='p',created=100,changed=105,prompt='hello',text='world',review397=dict(chat='chat'),delivery='receipt',returned=[],items=[])
         self.row=row
         self.route=dict(id='aa',profile='p',url=row['url'],enabled=True,readers3102=['same'])
-        self.j=SimpleNamespace(rows={row['id']:row},node=SimpleNamespace(chats={'chat':{'title':'Native'}},find=lambda _:dict(state='done')),automatic=SimpleNamespace(routes={'aa':self.route},peers396=lambda r:['same','other']),parts=Mock())
+        self.j=SimpleNamespace(rows={row['id']:row},node=SimpleNamespace(chats={'chat':{'title':'Native'}},find=lambda _:dict(state='done')),automatic=SimpleNamespace(routes={'aa':self.route},peers396=lambda r:['same','other'],readers316=lambda r:r['readers3102']),parts=Mock())
         self.query=dict(id=row['id'],route='aa')
     def test_metadata(self):
         before=json.dumps(self.row)

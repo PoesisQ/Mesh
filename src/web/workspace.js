@@ -292,16 +292,25 @@ function configureTurn(t){
 function activity316(c){
  const p=c.progress316;
  if(!p||!live315({chat:c})||p.endedAt||wait394(c)||pending394(c)||c.execution?.inbox395||c.execution?.stopping)return '';
- const latest=p.steps?.at(-1),time=messageTime316(p.lastAt)?.textContent;
- return [time,latest?.text||p.activity].filter(Boolean).join(' · ')
+ const latest=p.steps?.at(-1),time=messageTime316(seen316(p))?.textContent;
+ const action=p.current?'正在'+p.current:p.activityAt>=(latest?.at||0)?p.activity:'';
+ return [time,action,latest?.text||(!action?'等待新输出':'')].filter(Boolean).join(' · ')
+}
+function seen316(p){return Math.max(p.observedAt||0,p.lastAt||0,p.startedAt||0)}
+function age316(span){
+ const age=Math.max(0,Math.floor(Date.now()/1000-Number(span.dataset.at)));
+ const text=age<10?'刚刚':age<60?age+' 秒前':age<3600?Math.floor(age/60)+' 分钟前':Math.floor(age/3600)+' 小时前';
+ const count=Number(span.dataset.count);
+ span.textContent=[count?'记录到 '+count+' 次操作':'',span.dataset.at?('上次活动在'+text+(age>=90?'，等待新输出':'')):'正在等待首次进展'].filter(Boolean).join(' · ')
 }
 function progressView316(t,old){
- const c=t.chat,p=c.progress316;
- if(!p||wait394(c)||pending394(c))return null;
- const steps=p.steps||[],last=steps.at(-1),live=!!(c.running||c.execution?.external);
+ const c=t.chat,live=!!(c.running||c.execution?.external);
+ const p=c.progress316||{};
+ if(wait394(c)||pending394(c)||c.execution?.inbox395||c.execution?.stopping)return null;
+ const steps=p.steps||[],last=steps.at(-1);
  if(!live&&(!p.endedAt||!last))return null;
- if(!last&&!p.activity&&!p.startedAt)return null;
- const stamp=p.lastAt||p.startedAt;
+ if(!live&&!last&&!p.activity&&!p.startedAt)return null;
+ const stamp=seen316(p);
  const title=el('strong','',live?'本轮进展':'上轮进展');
  const cap=el('div','cap316',title,messageTime316(stamp));
  if(live&&p.startedAt){
@@ -311,19 +320,30 @@ function progressView316(t,old){
  const detail=el('div','detail316');
  if(p.startedAt)detail.append(el('div','mark316',messageTime316(p.startedAt),'开始'));
  for(const r of steps)detail.append(el('div','step316',messageTime316(r.at),el('div','',r.text)));
- if(p.activity){
+ if(p.recent?.length){
+   for(const a of p.recent){
+     const mark=el('div','mark316',messageTime316(a.at),a.label+(a.n>1?' × '+a.n:''));
+     const next=steps.findIndex(s=>s.at>a.at);
+     detail.insertBefore(mark,next<0?null:detail.querySelectorAll('.step316')[next])
+   }
+ }else if(p.activity){
    const mark=el('div','mark316',messageTime316(p.activityAt),'最近操作 · '+p.activity);
    if(p.activityAt&&p.activityAt<last?.at){
      const later=steps.findIndex(s=>s.at>p.activityAt);
      detail.insertBefore(mark,detail.querySelectorAll('.step316')[later]||null)
    }else detail.append(mark)
  }
+ if(live&&p.current)detail.append(el('div','mark316',messageTime316(p.currentAt),'正在'+p.current));
  if(p.endedAt)detail.append(el('div','mark316',messageTime316(p.endedAt),'结束'));
  const label=p.activity&&p.activityAt>= (last?.at||0)?p.activity:'';
- const action=label?'最近操作 · '+label+(p.count>1?'（记录到 '+p.count+' 次操作）':''):'';
- const preview=el('div','brief316',live?last?.text||action||'等待首次进展':'');
+ const action=p.current?'正在'+p.current:label?'最近操作 · '+label:'';
+ const preview=el('div','brief316',live?last?.text||action||'':'');
  if(live&&action&&last)preview.append(el('div','recent316',action));
  const box=el('details','progress316'+(live?' live316':''),el('summary','',cap,preview),detail);
+ if(live){
+   const age=el('div','age316');
+   age.dataset.at=stamp||'';age.dataset.count=p.count||0;age316(age);box.firstChild.append(age)
+ }
  box.dataset.key=t.key+'@'+(p.startedAt||c.execution?.turn37||'');
  const before=old?.querySelector('.progress316');
  if(before?.dataset.key===box.dataset.key)box.open=before.open;
@@ -331,10 +351,14 @@ function progressView316(t,old){
 }
 function duration316(span){
  const minutes=Math.floor((Date.now()/1000-Number(span.dataset.start))/60);
- span.textContent=minutes>=60?'已用 '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分':minutes>0?'已用 '+minutes+' 分钟':'';
+ span.textContent=minutes>=60?'已用 '+Math.floor(minutes/60)+' 小时 '+minutes%60+' 分':minutes>0?'已用 '+minutes+' 分钟':'已用不到 1 分钟';
  span.title='本轮已用时间'
 }
-setInterval(()=>{if(!document.hidden)document.querySelectorAll('.since316').forEach(duration316)},15000);
+setInterval(()=>{
+ if(document.hidden||view!=='thread')return;
+ document.querySelectorAll('.since316').forEach(duration316);
+ document.querySelectorAll('.age316').forEach(age316)
+},5000);
 // Font loading, math and inline previews can change height after first paint.
 // Follow the tail only while the reader hasn't moved away from it.
 function follow316(list){
@@ -357,6 +381,25 @@ function follow316(list){
  timer=setTimeout(stop,4500);
  bottom();requestAnimationFrame(bottom)
 }
+function recoverThread316(peer,key){
+ const rows=peer?.peer?.index392?.rows;
+ if(!rows||!key?.cid||!peer.trusted||peer.state!=='paired')return false;
+ const entry=rows.find(r=>r.cid===key.cid);
+ if(!entry)return false;
+ const grant=peer.peer.grant;
+ if(key.failed316===grant)return false;
+ if(key.restoring316===grant)return true;
+ key.restoring316=grant;
+ fetch392({...entry,peer392:peer.id}).then(()=>{
+   if(threadKey===key&&view==='thread'&&roomOf(peer.id)?.grant===grant)render()
+ }).catch(()=>{
+   if(threadKey===key&&roomOf(peer.id)?.grant===grant){
+     key.failed316=grant;
+     if(view==='thread')render()
+   }
+ }).finally(()=>{if(key.restoring316===grant)delete key.restoring316});
+ return true
+}
 function threadScreen(){
  let t=threadKey&&getThread(threadKey.id,threadKey.cid);
  let old=main.querySelector('.messages3'),oldTools=main.querySelector('.threadTools'),gap=old?old.scrollHeight-old.scrollTop-old.clientHeight:0,y=old?.scrollTop;
@@ -365,9 +408,16 @@ function threadScreen(){
  if(!t){
    if(modal.open){close();delete modal.dataset.thread}
    const peer=threadKey?.id&&lookup(threadKey.id);
+   if(threadKey?.id&&recoverThread316(peer,threadKey)){
+     main.append(empty('正在恢复这段对话…'),btn('返回对话列表',()=>directoryFor(peer.id)));return
+   }
+   if(peer?.peer?.grant&&threadKey?.failed316===peer.peer.grant){
+     main.append(empty('暂时没能读到最新消息。'),btn('重新读取',()=>{delete threadKey.failed316;render()}),btn('返回对话列表',()=>directoryFor(peer.id)));return
+   }
    const note=threadKey?.id?(!peer?.online?'电脑离线了，连接后会重新读取。':!peer.peer?.grant?'正在同步对话…':'这段对话已停止共享。'):'找不到这段对话。';
    main.append(empty(note),btn('返回对话列表',()=>directoryFor(peer?.id||'*')));return
  }
+ delete threadKey.failed316;
  let c=t.chat,can=canWrite(t);
  let nav=el('div','nav39');
  let top=el('div','titleChat',el('div','tag',[displayPath(t),project394(meta394(t))].filter(Boolean).join(' · ')),el('h2','',t.title));
@@ -377,7 +427,7 @@ function threadScreen(){
    tools.append(btn('看进展 ↓',()=>{
      list.unfollow316?.();
      const view=list.getBoundingClientRect(),box=progress.getBoundingClientRect();
-     if(box.top>=view.top&&box.top<view.bottom)progress.open=!progress.open;
+     if(box.top>=view.top&&box.top<view.bottom)progress.open=true;
      const target=progress.getBoundingClientRect();
      list.scrollTop+=target.bottom-view.bottom+18
    },'link phase394 jump316'))
@@ -1273,9 +1323,10 @@ function directoryEmpty392(target=filterDevice,query=filterQ,type=filterType){
 }
 function librarySettings392(c){
  panel('对话权限',d=>{
-   const role=c.grant.library392||'shared';
+   const role=c.mine316?'mine':c.grant.library392||'shared';
    const items=[
-     ['control','我的设备','可操作助手、处理提问和审批，点开消息里的本地文件。'],
+     ['mine','我的设备 · 默认全开','对话、项目、助手、审批、官网和文件。包括已配置的付费模型，长期有效。'],
+     ['control','原生助手与对话','可使用 Codex、Antigravity，处理提问和审批，打开对话文件。'],
      ['read','只读全部对话','可以查找和阅读，不能操作助手。'],
      ['shared','逐段分享','只保留单独分享的对话，关闭整机访问。']
    ];
@@ -1289,7 +1340,7 @@ function librarySettings392(c){
      b.append(el('div','grow',el('b','',title),el('span','subline',text)),el('span','radio392'));
      d.append(b)
    }
-   if(role==='control'){
+   if(role==='control'||role==='mine'){
      const [flag312,control312]=check('允许操作这台电脑上的 DSH',!!c.grant.dsh312);
      flag312.onchange=async()=>{flag312.disabled=true;try{await act({op:'grant312',to:c.id,enabled:flag312.checked},'已更新 DSH 权限')}catch(e){flag312.checked=!flag312.checked;tip(message(e))}finally{flag312.disabled=false}};
      d.append(control312);
@@ -1570,7 +1621,7 @@ function officialTargets3151(){
      continue
    }
    const off=!to&&routes36.some(v=>(v.id===r.id||r.aliases3151?.includes(v.id))&&!v.enabled);
-   const reason=to?'仅可查看':off?'已停用':'';
+   const reason=to&&!(roomOf(to)?.mine316&&roomOf(to)?.official311)?'仅可查看':off?'已停用':'';
    all.push({route396:r.id,id:to,r:{...r,adhoc3151:true,model:'',effort:'',pref396:'current'},reason3151:reason,
      alias3151:aliases.get(address3151(r.url)),group:'网页',icon:r.site,brief:r.site,name:r.title,
      detail:[place(to),r.site,reason||(!r.online?'浏览器离线':'首次发送时连接')].join(' · ')})

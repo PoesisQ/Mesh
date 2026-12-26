@@ -113,6 +113,15 @@ async function postRoute396(r,to,text,files,mode,grant,key,old){
  ensure3(text.trim(),'TEXT');ensure3(text.trim().length<=128000,'TOO_LONG396');checkSet(files,false);
  if(to){
    ensure3(grant&&roomOf(to)?.grant===grant,'REVOKED');
+   if(r.adhoc3151){
+     ensure3(roomOf(to)?.mine316&&roomOf(to)?.official311,'REVOKED');
+     const bound=await askNative34(to,'connect316',{id:r.id,url:r.url});
+     ensure3(bound.id===r.id,'WRONG_WEB');
+     for(let j=0;j<10&&!roomOf(to)?.webRoutes?.some(v=>v.id===r.id);j++){
+       await new Promise(resolve=>setTimeout(resolve,220));await update(true)
+     }
+     ensure3(roomOf(to)?.grant===grant&&roomOf(to).webRoutes?.some(v=>v.id===r.id),'REVOKED')
+   }
    return await api({op:'automation',cmd:'remote',route:r.id,to,grant,files,text,...mode,new397:!!(r.newOnly397||mode.new397)})
  }
  if(r.adhoc3151){

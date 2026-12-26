@@ -12,7 +12,7 @@ def source(t):
     if not p.is_absolute() or p.suffix!='.jsonl' or t['id'] not in p.stem:return
     p=p.resolve()
     if p.is_relative_to(home/'sessions') or p.is_relative_to(home/'archived_sessions'):return p
-def latest(path,limit=None):
+def latest(path,limit=None,*,observer=None):
     if not path:return
     # Only match lifecycle records. Never decode, return or store the intervening text.
     with path.open('rb')as f:
@@ -27,7 +27,11 @@ def latest(path,limit=None):
                 if last:
                     line=block[last.end():last.end()+4096].split(b'\n',1)[0]
                     tid=turnId.search(line)
-                    if tid:return last[1].decode(),tid[1].decode()
+                    if tid:
+                        if observer is not None:
+                            stamp=re.search(rb'"started_at"\s*:\s*(\d+)',line)
+                            observer.started=int(stamp[1]) if stamp and len(stamp[1])<16 else None
+                        return last[1].decode(),tid[1].decode()
             pos=left;extra=block[:4096];size=1048576
 def probe(path,limit=None):
     try:return latest(path,limit)
@@ -40,6 +44,7 @@ class TurnMarker:
         self.size=0
         self.event=None
         self.mtime=0
+        self.started=None
     def read(self,path):
         if not path:return None
         try:
@@ -50,12 +55,12 @@ class TurnMarker:
                 if st.st_size==self.size and st.st_mtime_ns==self.mtime:return self.event
                 if st.st_size>self.size:
                     # Overlap the end of the previous read in case a marker was split.
-                    found=latest(path,st.st_size-self.size+8192)
+                    found=latest(path,st.st_size-self.size+8192,observer=self)
                     if found or path.stat().st_size==st.st_size:
                         self.event=found or self.event
                         self.size,self.mtime=st.st_size,st.st_mtime_ns
                         return self.event
-            self.event=latest(path)
+            self.event=latest(path,observer=self)
             self.file,self.size,self.mtime=identity,st.st_size,st.st_mtime_ns
             return self.event
         except (ValueError,OSError):
@@ -97,6 +102,11 @@ async def monitor(n):
             if s and s['turn']==turn and event!='task_started' and n.bridge.find(c)is s:
                 n.bridge.end((bridge35.keyof('codex',s['cwd']),s['tid']),s,'interrupted' if event=='turn_aborted' else 'ended')
             val=turn if event=='task_started' else ''
+            if val and cursors[path].started and hasattr(n,'starts316'):
+                mark=(turn,cursors[path].started)
+                if n.starts316.get(c['native'])!=mark:
+                    n.starts316[c['native']]=mark
+                    n.changed()
             if val!=c.get('isolated37',''):
                 set_origin(n,c,val);n.changed()
                 if not val and c.get('watch') and not token(n,c):

@@ -111,7 +111,7 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.2',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),pending312=n.dsh312.badge(),desktopVersion='3.16.3',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -228,7 +228,7 @@ class Server:
                 c.verify_code(a['code'])
                 await managed316.request(n,'confirm',other=who)
                 check(n.contacts.get(who) is c,'STALE')
-            c.approve(a['code']);return True
+            c.approve(a['code'],a.get('mine316') is True);return True
         if op=='block':
             managed=n.conf.get('managed')
             c.block()

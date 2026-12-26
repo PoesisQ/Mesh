@@ -276,6 +276,9 @@ def codex_turn(work,text,model,effort=None,thread=None,cancel=None,entered=None,
             if d.get('threadId')!=tid:return
             if method=='item/agentMessage/delta' and progress and isinstance(d.get('delta'),str):
                 progress(d['delta'])
+            if method=='item/started' and control and hasattr(control,'report316'):
+                kind=(d.get('item') or {}).get('type')
+                if kind in turnlog.ACTIONS:control.report316('started',kind)
             if method=='item/completed':
                 i=d['item']
                 if ((i.get('type')=='agentMessage' and i.get('questions')) or
@@ -288,7 +291,7 @@ def codex_turn(work,text,model,effort=None,thread=None,cancel=None,entered=None,
                 elif i.get('type')=='agentMessage' and i.get('phase')=='commentary':
                     if control and hasattr(control,'report316'):control.report316('commentary',i.get('text',''))
                     if progress and control and hasattr(control,'report316'):progress(None)
-                elif i.get('type') in ('commandExecution','fileChange','mcpToolCall','dynamicToolCall','webSearch','collabAgentToolCall'):
+                elif i.get('type') in turnlog.ACTIONS:
                     if control:control.activity(i['type'])
                     if control and hasattr(control,'report316'):control.report316(i['type'])
             if method=='model/rerouted':routed.append(d.get('toModel','unknown'))
@@ -360,6 +363,7 @@ def agy_turn(work,text,model,effort=None,thread=None,cancel=None,entered=None,pr
             check(model in [x['modelId']for x in cfg['models']['availableModels']],'MODEL_UNKNOWN')
         flags=acp_options(cfg)
         parts=[]
+        tool_status={}
         def event(m,d):
             if m!='session/update' or d.get('sessionId')!=tid:return
             u=d.get('update',{});kind=u.get('sessionUpdate')
@@ -369,7 +373,18 @@ def agy_turn(work,text,model,effort=None,thread=None,cancel=None,entered=None,pr
                 if txt:
                     parts.append(txt)
                     if progress:progress(txt)
-            elif kind in ('tool_call','tool_call_update') and control:control.activity(u.get('kind') or 'tool_call')
+            elif kind in ('tool_call','tool_call_update') and control:
+                control.activity(u.get('kind') or 'tool_call')
+                key=u.get('toolCallId')
+                if isinstance(key,str) and hasattr(control,'report316'):
+                    label=tool_status.get(key) or {'read':'fileRead','edit':'fileChange','execute':'commandExecution',
+                            'search':'fileSearch','fetch':'webSearch'}.get(u.get('kind'),'mcpToolCall')
+                    if u.get('status') in ('completed','failed','cancelled'):
+                        if key in tool_status or kind=='tool_call':control.report316(label)
+                        tool_status.pop(key,None)
+                    elif key not in tool_status:
+                        tool_status[key]=label
+                        control.report316('started',label)
         q.call('session/set_mode',dict(sessionId=tid,modeId=mode),on_event=event)
         q.call('session/set_model',dict(sessionId=tid,modelId=model),on_event=event)
         suffix=model.rsplit('-',1)[-1]

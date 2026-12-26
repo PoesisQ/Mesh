@@ -2,9 +2,12 @@
 const updates314=(()=>{
  const android=!!window.kiwiAndroid39;
  const progress=['checking','downloading','verifying','switching'];
- const ready=['available','retry','permission','space','staged','busy'];
+ const ready=['available','retry','permission','space','staged','busy','deferred','idleReady'];
  const phrases={idle:'尚未检查',checking:'正在检查更新…',current:'已是最新版',available:'有新版本',offline:'暂时连不上更新服务',invalid:'更新包未通过校验，已保留当前版本',retry:'没有完成更新，可重新试一次',space:'空间不足，清理后再试',permission:'需要允许 Mesh 更新自己',downloading:'正在下载',verifying:'正在校验安装包',staged:'已准备好，重启后生效',switching:android?'正在安装，请留意系统提示':'正在重启 Mesh…',busy:'任务还在运行，结束后再点更新',unconfigured:'请先连接使用云端中转的电脑'};
- let info={phase:'idle',auto:true},paint,requesting=false,timer=0,installing=false,lastTry=0,started=false;
+ Object.assign(phrases,{deferred:'已准备好，任务结束后更新',idleReady:'已准备好，空闲时重启 Mesh',busy:'任务还在运行，可安排稍后更新',staged:'已下载，等待安装'});
+ let info={phase:'idle',auto:true},paint,requesting=false,timer=0,lastTry=0,started=false,lastUse=Date.now();
+ const pending=()=>!android&&['deferred','idleReady'].includes(info.phase);
+ for(const name of ['pointerdown','keydown','wheel','input'])window.addEventListener(name,()=>{lastUse=Date.now()},{passive:true});
  const available=()=>ready.includes(info.phase);
  function decorate(){
    const b=document.getElementById('settings');
@@ -18,9 +21,9 @@ const updates314=(()=>{
    if(!android&&['checking','downloading','verifying'].includes(info.phase)){
      timer=setTimeout(()=>query('status'),info.phase==='checking'?650:900)
    }
-   if(!android&&info.phase==='staged'&&installing){
-     installing=false;
-     if(document.querySelector('.upgrade314')&&document.visibilityState==='visible')query('commit')
+   if(pending()){
+     const safe=()=>!!document.querySelector('.upgrade314')||(!modal.open&&!document.querySelector('input:focus,textarea:focus,[contenteditable=true]:focus')&&Date.now()-lastUse>15000);
+     timer=setTimeout(()=>query(info.phase==='idleReady'&&safe()?'resume':'status'),2500)
    }
    if(!android&&info.phase==='switching'){blocked=true;app38?.postMessage?.('close')}
  }
@@ -44,8 +47,9 @@ const updates314=(()=>{
      a.onchange=()=>query('auto',a.checked);
      const mainBtn=btn('检查更新',()=>{
        if(!available())return query('check');
-       if(info.phase==='staged'||info.phase==='busy')return query('commit');
-       installing=true;return query('install')
+       if(pending())return query('unschedule');
+       if(!android&&(info.phase==='staged'||info.phase==='busy'))return query('schedule');
+       return query('install',!android)
      },'primary');
      const checkBtn=btn('重新检查',()=>query('check'),'link');
      actions.append(mainBtn,checkBtn);
@@ -65,8 +69,8 @@ const updates314=(()=>{
        bar.hidden=!progress.includes(phase);
        if(phase==='downloading'){bar.max=r.size;bar.value=received||0}else bar.removeAttribute('value');
        mainBtn.hidden=progress.includes(phase);
-       mainBtn.textContent=phase==='permission'?'打开系统设置':active?(android?'立即更新':'更新并重启'):'检查更新';
-       checkBtn.hidden=!active||['staged','busy'].includes(phase);
+       mainBtn.textContent=pending()?'取消自动重启':phase==='permission'?'打开系统设置':active?(android?'立即更新':'空闲时更新并重启'):'检查更新';
+       checkBtn.hidden=!active||pending()||android&&['staged','busy'].includes(phase);
        a.checked=auto;a.disabled=progress.includes(phase)
      };
      paint();query('status')

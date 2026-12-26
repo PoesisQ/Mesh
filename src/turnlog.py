@@ -13,6 +13,8 @@ ACTIONS = {
     'mcpToolCall': '调用工具', 'dynamicToolCall': '调用工具',
     'webSearch': '查找资料', 'collabAgentToolCall': '协作',
     'imageView': '查看图片', 'contextCompaction': '整理上下文',
+    'extension': '使用扩展', 'subAgentActivity': '协作',
+    'fileRead': '读取文件', 'fileSearch': '查找文件',
 }
 
 
@@ -68,6 +70,11 @@ def match(rows, index):
             else dict(r, at=index[k]) for r, k in zip(rows, keys)]
 
 
+def started(state, kind, at):
+    if kind in ACTIONS:
+        state.update(current=ACTIONS[kind], currentAt=at, lastAt=at)
+
+
 def record(state, kind, at, text=''):
     if kind == 'commentary' and isinstance(text, str) and text.strip():
         text = text.strip()
@@ -77,7 +84,17 @@ def record(state, kind, at, text=''):
             steps.append(dict(text=text, at=at))
             del steps[:-KEEP]
     elif kind in ACTIONS:
-        state.update(activity=ACTIONS[kind], activityAt=at, count=state.get('count', 0) + 1)
+        label=ACTIONS[kind]
+        if label==state.get('current'):
+            state.pop('current',None)
+            state.pop('currentAt',None)
+        # Replace rather than mutate rows already handed to the UI thread.
+        recent=state.get('recent',[])
+        if recent and recent[-1]['label']==label:
+            recent=recent[:-1]+[dict(recent[-1],at=at,n=recent[-1]['n']+1)]
+        else:
+            recent=recent[-5:]+[dict(label=label,at=at,n=1)]
+        state.update(activity=label, activityAt=at, count=state.get('count', 0) + 1,recent=recent)
     else:
         return
     state['lastAt'] = at
@@ -110,7 +127,8 @@ class Tail:
             if when:
                 self.state.setdefault('startedAt', when)
             return
-        if event not in ('task_complete', 'turn_aborted', 'item_completed', 'agent_message'):
+        if event not in ('task_complete', 'turn_aborted', 'item_completed', 'item_started',
+                         'agent_message', 'token_count', 'exec_command_begin'):
             return
         if turn and self.turn and turn != self.turn:
             return
@@ -118,6 +136,8 @@ class Tail:
             self.turn, self.root = turn, root
         if event in ('task_complete', 'turn_aborted'):
             self.ended = True
+            self.state.pop('current',None)
+            self.state.pop('currentAt',None)
             self.state['endedAt'] = seconds(data.get('completed_at')) or seconds(obj.get('timestamp'))
             if seconds(data.get('started_at')):
                 self.state.setdefault('startedAt', seconds(data['started_at']))
@@ -125,6 +145,17 @@ class Tail:
         if self.ended:
             return
         at = seconds(data.get('completed_at_ms')) or seconds(obj.get('timestamp'))
+        if event=='token_count':
+            # A real event from this turn, never a polling timestamp or a token total.
+            if at:self.state['observedAt']=at
+            return
+        if event=='exec_command_begin':
+            started(self.state,'commandExecution',at)
+            return
+        if event=='item_started':
+            kind=data['item']['type']
+            started(self.state,kind[:1].lower()+kind[1:],at)
+            return
         if event == 'agent_message' and data.get('phase') == 'commentary':
             record(self.state, 'commentary', at, data.get('message'))
         if event != 'item_completed':
@@ -221,10 +252,10 @@ async def monitor(n):
 
 def display(node, c, rows, control, execution):
     """Use the existing chat grant. An observation never acquires a writer or ends a turn."""
-    if c.get('readonly') or c.get('provider') not in ('codex', 'route'):
+    if c.get('readonly') or c.get('provider') not in ('codex', 'route','agy'):
         return rows, None
     host = getattr(node, 'core', node)
-    log = getattr(host, 'turnlogs', {}).get(c.get('native'))
+    log = getattr(host, 'turnlogs', {}).get(c.get('native')) if c.get('provider')!='agy' else None
     progress = {}
     if log:
         turn, ended, state, index = log
@@ -233,19 +264,22 @@ def display(node, c, rows, control, execution):
                  or execution.get('isolated37') or execution.get('ownerTurn'))
         if (not owner or owner == turn) and (not control or owner) and not (ended and (control or execution.get('external'))):
             progress = state
-            start = getattr(host, 'starts316', {}).get(c.get('native'))
-            if start and turn == start[0] and not progress.get('startedAt'):
-                progress = dict(progress, startedAt=seconds(start[1]))
+        start = getattr(host, 'starts316', {}).get(c.get('native'))
+        if start and (owner or turn) == start[0] and not progress.get('startedAt'):
+            progress = dict(progress, startedAt=seconds(start[1]))
+            if not turn and not ended and (state.get('observedAt') or 0)>=(progress['startedAt'] or 1):
+                progress['observedAt']=state['observedAt']
     if control:
         live = getattr(control, 'public316', {})
         if (live.get('lastAt') or 0) >= (progress.get('lastAt') or 0) and live:
-            progress = dict(live, steps=live.get('steps') or progress.get('steps', []))
+            progress = dict(live, steps=live.get('steps') or progress.get('steps', []),
+                            observedAt=progress.get('observedAt'),startedAt=progress.get('startedAt'))
         progress = dict(progress, startedAt=progress.get('startedAt') or getattr(control, 'submitted316', None))
         if getattr(control, 'prompt316', None):
             progress['prompt'] = dict(text=control.prompt316, at=control.submitted316)
     if not control and not execution.get('external') and not progress.get('endedAt'):
         progress = {}
-    if not progress.get('steps') and not progress.get('activity') and not progress.get('startedAt'):
+    if not any(progress.get(k) for k in ('steps','activity','startedAt','current','observedAt')):
         return rows, None
     return rows, progress
 

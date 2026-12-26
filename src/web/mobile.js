@@ -163,8 +163,9 @@ window.pocket = async function (invitation) {
    if(ready(c)&&kind==='sync'){
      let asks=[];
      for(let q of c.pending.values()){if(q.accepted)continue;if((q.body35||q.op==='file'||q.attachments?.length)&&asks.length)break;asks.push(await outgoing35(c,q));if(q.body35||q.op==='file'||q.attachments?.length||asks.length===10)break}
-     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.16.2":"Web 3.16.2",supportsIndex392:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
+     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.16.3":"Web 3.16.3",supportsIndex392:true,supportsPulse316:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
    }
+   if(c.resync316)d.resync316=true;
    const frame=await seal(c.tx,d,h);
    if(ws.readyState===1)ws.send(c.pub+'|'+h+'|'+frame)
  }
@@ -180,6 +181,18 @@ window.pocket = async function (invitation) {
    let dirty=!online(c)||c.other!==d.trusted;
    if(c.other&&!d.trusted)forget(c);
    c.last=now();c.other=d.trusted===true;
+   if(ready(c)&&d.pulse316){
+     if(!c.base316||c.base316!==d.base316||!c.peer.grant||d.grant316!==c.peer.grant){
+       c.resync316=true;await transmit(c);return
+     }
+     check(Array.isArray(d.pulse316)&&d.pulse316.length===c.peer.chats.length);
+     const chats=c.peer.chats.map((row,i)=>{
+       const p=d.pulse316[i];
+       check(Array.isArray(p)&&p.length===4&&p[0]===row.id&&p[1]===row.rev&&typeof p[3]==='string');
+       return {...row,progress316:p[2],stream:p[3]}
+     });
+     c.peer={...c.peer,chats};serial++
+   }
    if(ready(c)&&d.data){
      let x=d.data;
      check(x.catalog&&Array.isArray(x.catalog.chats)&&x.asks.length<=10);
@@ -187,7 +200,7 @@ window.pocket = async function (invitation) {
        for(const op of reading310.values())if(op.c===c)op.finish(null,'REVOKED');
        for(const ev of history)if(ev.peerId===c.pub&&ev.kind==='native34')delete ev.answer;
      }
-     c.peer=x.catalog;serial++;
+     c.peer=x.catalog;c.base316=d.base316;c.resync316=false;serial++;
      let changed=false;
      for(let k of x.acks)if(c.receipts.delete(k))changed=true;
      for(let r of x.receipts){
@@ -281,7 +294,7 @@ window.pocket = async function (invitation) {
    if(stop||ws&&ws.readyState<2)return;
    const s=ws=saved.managed?open316(saved,pub):new WebSocket(saved.url+'/mesh/'+room+'/'+pub);
    const timer39=setTimeout(()=>{if(s.readyState===0)s.close()},8500);
-   const opened=()=>{if(ws!==s)return;live=true;lastAnn=0;retry=350;fault='';push(tick)};
+   const opened=()=>{if(ws!==s)return;live=true;lastAnn=0;retry=350;fault='';for(const c of peers.values())c.resync316=true;push(tick)};
    s.onopen=()=>{if(!saved.managed)opened()};
    s.onmessage=e=>{
      if(ws!==s||stop)return;
@@ -305,6 +318,7 @@ window.pocket = async function (invitation) {
  connect();setInterval(()=>push(tick),750);
  function resume33(){
    if(stop||document.hidden)return;
+   for(const c of peers.values())if(now()-(c.resumed316||0)>=15){c.resumed316=now();c.resync316=true}
    if(ws.readyState===1&&[...peers.values()].some(c=>now()-c.last>18&&now()-c.seenAt>18))ws.close();
    if(ws.readyState>1)connect();else{lastAnn=0;push(tick)}
  }

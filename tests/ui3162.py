@@ -63,6 +63,10 @@ async def exercise(url):
             await p.locator('.live316 summary').click()
             await p.evaluate("sample.progress316.steps.push({text:'正在复核差异',at:sample.progress316.lastAt+1});threadScreen()")
             assert await p.locator('.live316[open] .step316').count()==3
+            assert '12 次操作' in await p.locator('.live316[open] .age316').inner_text()
+            await p.evaluate("sample.progress316.observedAt=sample.progress316.lastAt+30;sample.progress316.count++;threadScreen()")
+            assert '13 次操作' in await p.locator('.live316[open] .age316').inner_text()
+            assert '刚刚' in await p.locator('.live316[open] .age316').inner_text()
             await p.evaluate("""() => {
                 sample.rows=Array.from({length:35},(_,i)=>({role:'agent',text:'第 '+i+' 条记录'}));
                 threadScreen();const list=document.querySelector('.messages3');list.scrollTop=123;

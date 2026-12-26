@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from native import check
 
-VERSION='3.16.2'
+VERSION='3.16.3'
 INTERVAL=6*3600
 CHUNK=20*1024**2
 def version(s):
@@ -83,13 +83,35 @@ def busy(server):
 def launch(exe,flag):
     return subprocess.Popen([str(exe),flag],cwd=exe.parent,creationflags=subprocess.CREATE_NO_WINDOW,
         env={**os.environ,'PYINSTALLER_RESET_ENVIRONMENT':'1'},stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+
+def window_open():
+    """The installed window owns this mutex. Only that window may close itself."""
+    if os.name!='nt':return True
+    import ctypes
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    kernel.OpenMutexW.restype=ctypes.c_void_p
+    handle=kernel.OpenMutexW(0x100000,False,r'Local\FAM.Kiwi.39')
+    if not handle:return ctypes.get_last_error()!=2
+    kernel.CloseHandle(ctypes.c_void_p(handle))
+    return True
+
 class Updater:
     def __init__(self,server):
         self.s=server;self.n=server.n;self.info=None;self.origin=None;self.state='idle'
         self.progress=0;self.last=0;self.task=None;self.exe=None
+        self.idle_since=None
     def active(self):return self.task is not None and not self.task.done()
+    def scheduled(self):
+        return bool(self.info and self.n.data.get('install316')==[self.info['version'],self.info['sha256']])
+    def schedule(self,enabled):
+        self.idle_since=None
+        if enabled:self.n.data['install316']=[self.info['version'],self.info['sha256']]
+        else:self.n.data.pop('install316',None)
+        self.n.save()
     def result(self):
-        return dict(current=VERSION,phase=self.state,auto=self.n.data.get('check314',True),last=self.last,
+        phase=self.state
+        if phase=='staged' and self.scheduled():phase='deferred' if busy(self.s) else 'idleReady'
+        return dict(current=VERSION,phase=phase,auto=self.n.data.get('check314',True),last=self.last,
             release=self.info,received=self.progress,installed=self.s.installed)
     async def check(self):
         self.state='checking';self.info=None;self.progress=0;self.exe=None
@@ -98,6 +120,9 @@ class Updater:
             raw=await asyncio.to_thread(read,self.origin+'/stable314.bin',16384)
             self.info=signed(raw);self.last=int(time.time())
             self.state='available' if version(self.info['version'])>version(VERSION) else 'current'
+            if self.n.data.get('install316'):
+                if self.state=='available' and self.scheduled():await self.stage()
+                else:self.schedule(False)
         except OSError:self.state='offline'
         except Exception:self.state='invalid'
     async def stage(self):
@@ -112,36 +137,57 @@ class Updater:
             self.state='staged'
         except OSError as exc:self.state='space' if str(exc)=='space' else 'retry'
         except Exception:self.state='invalid'
+        if self.state!='staged' and self.scheduled():self.schedule(False)
+    async def background(self):
+        if self.state!='staged' or not self.scheduled() or self.active() or busy(self.s) or window_open():
+            self.idle_since=None
+            return
+        if self.idle_since is None:self.idle_since=time.monotonic()
+        elif time.monotonic()-self.idle_since>=12:
+            self.idle_since=None
+            await self.command(dict(cmd='resume',version=self.info['version'],background=True))
     async def run(self):
         await asyncio.sleep(8)
         while True:
-            if (self.s.installed and self.n.data.get('check314',True) and self.n.conf and not self.active()
+            if (self.s.installed and (self.n.data.get('check314',True) or self.n.data.get('install316')) and self.n.conf and not self.active()
                 and self.state in ('idle','current','offline','invalid','available') and
                 time.time()-self.last>=INTERVAL):
                 self.task=asyncio.create_task(self.check())
-            await asyncio.sleep(900)
+            if self.state=='staged' and self.scheduled():
+                with contextlib.suppress(Exception):await self.background()
+            await asyncio.sleep(5 if self.n.data.get('install316') else 30)
     async def command(self,a):
         cmd=a.get('cmd','status')
         if cmd=='auto':
             check(type(a.get('value')) is bool,'INVALID')
             self.n.data['check314']=a['value'];self.n.save()
-        elif cmd=='check' and not self.active() and self.state not in ('staged','switching'):
+        elif cmd=='check' and not self.active() and self.state!='switching' and not self.scheduled():
             self.state='checking';self.task=asyncio.create_task(self.check())
+        elif cmd in ('schedule','unschedule'):
+            check(self.s.installed and self.info and self.info['version']==a.get('version') and self.state=='staged','STALE')
+            self.schedule(cmd=='schedule')
         elif cmd=='install':
             check(self.s.installed and self.info and self.info['version']==a.get('version') and
                   self.origin==channel(self.n) and not self.active() and self.state in ('available','space','retry'),'STALE')
+            if a.get('value') is True:self.schedule(True)
             self.state='downloading';self.task=asyncio.create_task(self.stage())
-        elif cmd=='commit':
+        elif cmd in ('commit','resume'):
             check(self.s.installed and self.state=='staged' and self.info['version']==a.get('version')
                 and self.origin==channel(self.n) and not self.active(),'STALE')
             for h in list(self.n.dsh312.hosts.values()):
                 if h.ready.is_set():
                     try:await asyncio.wait_for(h.sessions(),6)
-                    except Exception:return dict(self.result(),phase='busy')
-            check(self.state=='staged','STALE')
-            if busy(self.s):return dict(self.result(),phase='busy')
-            if not checked(self.exe,self.info):self.state='invalid';return self.result()
-            launch(self.exe,'--activate314')
+                    except Exception:return dict(self.result(),phase='deferred' if self.scheduled() else 'busy')
+            check(self.state=='staged' and self.info['version']==a.get('version') and self.origin==channel(self.n),'STALE')
+            if cmd=='resume' and (not self.scheduled() or a.get('background') and window_open()):return self.result()
+            if busy(self.s):return dict(self.result(),phase='deferred' if self.scheduled() else 'busy')
+            if not checked(self.exe,self.info):
+                self.state='invalid'
+                if self.scheduled():self.schedule(False)
+                return self.result()
+            if self.scheduled():self.schedule(False)
+            try:launch(self.exe,'--activate314')
+            except OSError:self.state='retry';return self.result()
             self.state='switching'
             self.s.stop.set()
         return self.result()

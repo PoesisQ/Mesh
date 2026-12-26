@@ -26,7 +26,7 @@ def history(jobs,data,peer=None):
         auto=jobs.automatic
         route=auto.routes.get(data.get('route'))
         check(route and route.get('enabled') and not route.get('newOnly397') and
-              peer in auto.peers396(route) and peer in route.get('readers3102',[]),'REVOKED')
+              peer in auto.peers396(route) and peer in auto.readers316(route),'REVOKED')
     def visible(row):
         if route:
             return (row.get('auto')==route['id'] and row.get('profile34')==route['profile'] and
