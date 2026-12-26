@@ -1,6 +1,6 @@
 'use strict';
-// Mesh resolves every name against this client's authorized view. No model output
-// may provide an API path, a device handle or a click/command to run automatically.
+// The executing computer resolves automatic reviews against its own grants.
+// Suggestions from the model never supply device handles or API paths.
 const pilot317=(()=>{
  const request=(to,data)=>api({op:'operator317',to,data});
  const short=(v,n=120)=>{const s=String(v||'').trim();return s.length>n?s.slice(0,n)+'…':s};
@@ -52,10 +52,143 @@ const pilot317=(()=>{
          note,bar(info.ready?btn('移除密钥',()=>ask('移除密钥？','这台电脑和借用它的设备将停止调用 GPT。','移除',async()=>{
            await request('',{cmd:'remove'});close();await update(true);tip('已移除')
          }),'link'):div(),save));
-       if(info.ready)host.append(dim('本机已记录 '+info.calls+' 次调用 · '+info.tokens.toLocaleString()+' tokens'),btn('问 Mesh',()=>open(),'link'))
+       if(info.ready)host.append(dim('本机已记录 '+info.calls+' 次调用 · '+info.tokens.toLocaleString()+' tokens'));
+       if(privateLocal())host.append(btn('自动评审权限',permissions318,'link'));
+       if(info.ready)host.append(btn('问 Mesh',()=>open(),'link'))
      }
      request('',{cmd:'status'}).then(paint).catch(e=>host.replaceChildren(dim(reason(e))))
    })
+ }
+ const dispatch318=(to,action,data={})=>request(to,{cmd:'dispatch318',action,...data});
+ function permissions318(){
+   if(!privateLocal())return;
+   panel('自动评审权限',d=>{
+     const host=el('section','pilot317 grants318',dim('正在读取本机对话…'));d.append(host);
+     function paint({rules=[],chats=[],routes=[]}){
+       if(!host.isConnected)return;
+       host.replaceChildren(dim('说出别名和评审平台，Mesh 会把这轮成果发到指定网页，再把意见交回原来的 Codex 对话继续做。'));
+       for(const r of rules){
+         const revoke=btn('撤销',async()=>{
+           const next=await dispatch318('','remove',{id:r.id});
+           if(host.isConnected){paint(next);tip('已撤销授权')}
+         },'link');
+         const grant=el('article','grant318',
+           bar(el('b','',r.alias+' → '+r.site),revoke),
+           dim('Codex · '+(r.source||'对话未接入')),dim(r.site+' · '+(r.title||'网页未连接')),
+           dim([r.remote?'本机和我的其他设备':'仅本机',r.live?'运行中也可交接':'仅在空闲时交接'].join(' · ')));
+         if(r.available===false)grant.append(dim('连接或对话有变化，已停用。请核对后重新添加。'));
+         else grant.append(dim('可以说「把'+r.alias+'这轮成果交给'+r.site+'审，审完交回Codex继续做」'));
+         if(r.focus)grant.append(plain(r.focus));
+         host.append(grant)
+       }
+       host.append(head('添加授权'));
+       if(!chats.length)host.append(dim('先在「对话」里接入一段本机 Codex 对话。'));
+       if(!routes.length)host.append(dim('在浏览器打开已有的 Gemini 或 ChatGPT 对话，用 Mesh 扩展连接。'));
+       if(!chats.length||!routes.length)return;
+       const choices=(title,items)=>{
+         const labels=items.map(v=>(v.site?v.site+' · ':'')+(v.title||'未命名'));
+         const options=items.map(({id},i)=>{
+           const name=labels[i],duplicate=labels.indexOf(name)!==labels.lastIndexOf(name);
+           return [id,duplicate?name+' · '+id.slice(-8):name]
+         });
+         const picker=select([['',title],...options],'');
+         picker.options[0].disabled=true;picker.dataset.find315='';return picker
+       };
+       const source=choices('选择 Codex 对话',chats),route=choices('选择官网对话',routes);
+       const alias=input('例如 销售月报'),focus=input('可选，例如检查数据来源和结论', '',true);
+       alias.maxLength=80;focus.maxLength=2000;focus.rows=2;
+       const [remote,devices]=check('允许我的其他设备发起、查看和停止评审',false);
+       const [live,active]=check('Codex 运行中也可送审和接收意见，不中断任务',false);
+       const note=dim('');
+       const save=btn('添加授权',async()=>{
+         if(!source.value||!route.value||!alias.value.trim()){
+           note.textContent='选好两段对话，再填一个容易记的别名。';return
+         }
+         try{
+           const next=await dispatch318('','save',{cid:source.value,route:route.value,alias:alias.value.trim(),focus:focus.value.trim(),remote:remote.checked,live:live.checked});
+           if(host.isConnected){paint(next);body.scrollTop=0;tip('已添加授权')}
+         }catch(e){note.textContent=reason(e)}
+       },'primary');
+       host.append(field('从哪段对话取成果',source),field('送到哪里评审',route),field('别名',alias),
+         field('评审重点',focus),devices,active,note,save)
+     }
+     dispatch318('','list').then(paint).catch(e=>host.replaceChildren(dim(reason(e))))
+   })
+ }
+ function grantLink318(to){
+   return !to&&privateLocal()?btn('自动评审权限',permissions318,'link'):
+     dim('在「'+place(to)+'」的「设置 → Mesh 助手」里管理自动评审权限。')
+ }
+ function jobCard318(job,cancel,to){
+   const card=el('article','grant318');
+   const top=bar(el('b','',job.alias+' → '+job.site),messageTime316(job.at));
+   const state=el('div','phase318',job.label);
+   state.setAttribute('role','status');
+   card.append(top,state);
+   if(job.detail)card.append(dim(job.detail));
+   if(job.receipt)card.append(dim(job.receipt));
+   if(job.files){
+     const count=job.files+' 份成果'+(job.checked?' · 已核验':'');
+     if(job.names?.length)card.append(el('details','',el('summary','',count),plain(job.names.join('\n'))));
+     else card.append(dim(count))
+   }
+   for(const [title,text] of [['评审意见',job.review],['Codex 后续进展',job.result]])if(text)
+     card.append(el('details','',el('summary','',title),plain(text)));
+   const actions=el('div','shortcuts317');
+   if(job.cid)actions.append(btn('查看原对话',async()=>{
+     const t=getThread(to,job.cid)||(to&&await fetch392({peer392:to,key:job.key,cid:job.cid}));
+     if(!t)throw Error('NOT_FOUND');
+     enterThread(to,t.cid)
+   },'link'));
+   if(job.url)try{
+     const target=parseWeb(job.url);
+     if(target.existing&&target.site===job.site)actions.append(btn('查看官网对话',()=>launch(target),'link'))
+   }catch{}
+   if(!job.done)actions.append(btn('停止交接',()=>cancel(job.id),'link'));
+   if(actions.childElementCount)card.append(actions);
+   return card
+ }
+ function reviews318(host,to,initial){
+   const list=el('div','choose317'),note=dim('');
+   host.replaceChildren(dim(place(to)+' · 自动评审'),list,note,grantLink318(to));
+   let timer,version=0;
+   const current=v=>v===version&&host.isConnected;
+   function paint(jobs){
+     const rows=initial?jobs.filter(j=>j.id===initial.id):jobs;
+     const cards=rows.map(job=>{
+       const key=JSON.stringify(job);
+       const old=[...list.children].find(node=>node.jobId===job.id);
+       if(old?.snapshot===key)return old;
+       const card=jobCard318(job,id=>load('cancel',{id}),to);
+       card.jobId=job.id;card.snapshot=key;
+       const expanded=[...(old?.querySelectorAll('details')||[])].map(v=>v.open);
+       card.querySelectorAll('details').forEach((v,i)=>v.open=!!expanded[i]);
+       return card
+     });
+     if(!cards.length)list.replaceChildren(dim(initial?'当前设备看不到这次交接。':'还没有自动评审记录。'));
+     else if(cards.length!==list.childElementCount||cards.some((node,i)=>list.children[i]!==node))list.replaceChildren(...cards);
+     if(rows.some(job=>!job.done))timer=setTimeout(()=>load(),to?6000:3000)
+   }
+   async function load(action='list',data){
+     clearTimeout(timer);
+     const v=++version;
+     if(!current(v))return;
+     try{
+       const out=await dispatch318(to,action,data);
+       if(!current(v))return;
+       note.textContent='';
+       if(action==='cancel'&&!out.jobs)return load();
+       paint(out.jobs||[])
+     }catch(e){
+       if(!current(v))return;
+       note.textContent=(action==='cancel'?'未确认停止。':'暂时无法更新进度。')+reason(e);
+       if(['REVOKED','EXPIRED','NO_PAIR'].includes(e.message))list.replaceChildren();
+       else timer=setTimeout(()=>load(),10000)
+     }
+   }
+   clean.push(()=>{version++;clearTimeout(timer)});
+   if(initial)paint([initial]);
+   else{note.textContent='正在读取评审进度…';load()}
  }
  function mark(id,cid){
    if(id&&!roomOf(id)?.operator317)return;
@@ -408,11 +541,12 @@ const pilot317=(()=>{
    show();refreshPanel=()=>{if(!host.contains(document.activeElement))show()}
  }
  const drafts317=new Map();
+ const attempts318=new Map();
  let hostId=null;
  function open(selected=null){
    panel('问 Mesh',d=>{
      const list=sources(),active=list.some(([x])=>x===hostId)?hostId:list[0]?.[0]||'';
-     const picker=select(list,active);picker.onchange=()=>hostId=picker.value;
+     const picker=select(list,active);
      const area=el('section','pilot317'),quick=el('div','shortcuts317'),results=el('div','results317');
      d.append(area);
      const targets=selected?[getThread(selected.id,selected.cid)].filter(Boolean):null;
@@ -422,23 +556,38 @@ const pilot317=(()=>{
      box.rows=2;box.maxLength=4000;
      box.oninput=()=>{if(box.value)drafts317.set(draftKey,box.value);else drafts317.delete(draftKey)};
      const info=dim(''),controls=bar(list.length>1?picker:el('small','',list.length?'通过 '+list[0][1]+' · OpenAI API':''));controls.classList.add('via317');
+     picker.onchange=()=>{hostId=picker.value;refreshPanel=null;results.replaceChildren();info.textContent=''};
      const go=btn('提问',async()=>{
        const text=box.value.trim(),to=picker.value;
        if(!text){box.focus();return}
        if(/\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{16,}|bearer\s+[\w.=-]+)/i.test(text)){info.textContent=reason(Error('GPT_SECRET'));return}
-       refreshPanel=null;info.textContent='正在理解指令…';results.replaceChildren();
+       const cid=selected&&selected.id===to&&getThread(to,selected.cid)?selected.cid:'';
+       // Keep the same request ID when a slow link loses the acknowledgement.
+       const last=attempts318.get(draftKey);
+       const nonce=last&&last.to===to&&last.cid===cid&&last.text===text?last.nonce:opaque();
+       attempts318.set(draftKey,{to,cid,text,nonce});
+       refreshPanel=null;info.textContent='正在理解指令…';results.replaceChildren();picker.disabled=true;
        try{
-         const out=await request(to,{cmd:'plan',text});
-         if(!area.isConnected)return;
-         if(box.value.trim()===text)drafts317.delete(draftKey);
+         const out=await request(to,{cmd:'plan',text,cid,nonce});
+         if(!results.isConnected||to!==picker.value)return;
+         if(attempts318.get(draftKey)?.nonce===nonce)attempts318.delete(draftKey);
+         if(!out.note318&&box.value.trim()===text)drafts317.delete(draftKey);
          info.textContent=out.model+' · '+out.tokens+' tokens';
-         const pane=div();results.replaceChildren(pane);await run(pane,out.plan,text,selected,to);
-         if(pane.isConnected)pane.scrollIntoView({block:'nearest'})
-       }catch(e){if(area.isConnected)info.textContent=reason(e)}
+         const pane=div();results.replaceChildren(pane);
+         if(out.dispatch318){
+           if(box.value.trim()===text)box.value='';
+           reviews318(pane,to,out.dispatch318)
+         }else{
+           if(out.note318)results.prepend(el('div','notice318',dim(out.note318),grantLink318(to)));
+           await run(pane,out.plan,text,selected,to)
+         }
+         if(pane.isConnected)(out.note318?results.firstElementChild:pane).scrollIntoView({block:'nearest'})
+       }catch(e){if(results.isConnected&&to===picker.value)info.textContent=reason(e)}
+       finally{picker.disabled=false}
      },'primary');
      controls.append(go);
      box.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();go.click()}};
-     if(list.length)area.append(box,controls,dim('只把输入的指令交给 GPT。总结前可查看节选。'));
+     if(list.length)area.append(box,controls,dim('GPT 只接收你输入的指令。已授权的评审会自动送交成果并带回意见。'));
      else area.append(dim(privateLocal()?'在这台电脑配置 OpenAI API 后，就可以直接说想做什么。':'没有可用的 GPT 连接。请让配置了 API 的电脑保持在线。'));
      const local=(action,prompt='')=>async()=>{
        if(go.disabled)return;
@@ -447,6 +596,11 @@ const pilot317=(()=>{
        await run(pane,{action,agent:'',target:'',device:''},prompt,selected,picker.value)
      };
      quick.append(btn('看进展',local('progress'),'link'),btn('等我处理',local('pending'),'link'),btn('协作时间线',()=>timeline(targets),'link'));
+     if(list.length||privateLocal())quick.append(btn('自动评审',()=>{
+       if(go.disabled)return;
+       refreshPanel=null;info.textContent='';
+       const pane=div();results.replaceChildren(pane);reviews318(pane,picker.value)
+     },'link'));
      if(selected&&list.length)quick.prepend(btn('总结这段',local('summarize','总结这段对话的最新进展'),'link'));
      area.append(quick,info,results);
      if(privateLocal())area.append(btn('助手设置',settings,'link'));

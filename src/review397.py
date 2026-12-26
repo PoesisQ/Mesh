@@ -40,14 +40,23 @@ def make_plan(auto,a):
     if cfg.get('reviewOnly399') is True:
         check(plan.get('evidence399') and plan['includeLast'],'INVALID')
         plan['reviewOnly399']=True
-    if plan['includeLast']:
+    if a.get('_dispatch318') is True:
+        # A single approved export is already pinned to the root job, even
+        # when the native thread is still active or has a newer user turn.
+        check(count==1 and cfg.get('includeLast') is True and plan.get('evidence399')
+              and not plan.get('reviewOnly399'),'INVALID')
+        check(cfg.get('rev')==c['rev'],'STALE')
+        plan['dispatch318']=True
+    elif plan['includeLast']:
         if cid in n.locks:plan['wait']=n.locks[cid]
         else:
             check(c.get('rows') and c['rows'][-1].get('role')=='agent','NO_CONTENT')
             check(cfg.get('rev',c['rev'])==c['rev'],'STALE')
     return plan
 
-def question(prompt):
+def question(prompt,dispatch318=False):
+    if dispatch318:
+        return prompt.strip()+'\n\n本次只评审所附成果。请依据实际文件给出结论，按优先级列出需要修改的地方、依据和验证方法。若结论已成立，请说明理由及仍需留意的局限。你的意见会交回原助手，由它独立判断并继续工作。'
     return prompt.strip()+'\n\n请按证据评审本次成果，先给我清楚的解释，再给执行助手可落地的反馈。每轮请指出最重要的实质性改进、检验方法和停止条件。收到下一版后复核。若已达到目标，或进一步推进必须等我决定，请在解释后另起一行写【评审完成】。还有可做的实质改进时不要写这个结束标记。'
 
 def latest(text,turn):
@@ -87,9 +96,11 @@ def configure(auto,r,a,out,files):
         plan=make_plan(auto,a)
         check(not any(v.get('review397',{}).get('native')==plan['native'] and v['phase']!='closed'
             and not v.get('end397') and not v.get('next397') and v['id'] not in (out['id'],a.get('replace396')) for v in auto.jobs.rows.values()),'LOOP_BUSY397')
-        out.update(review397=plan,round397=0,root397=out['id'],original397=out['prompt'],prompt=question(out['prompt']),fetch34=False,names34=[],inlineTables=False,csvText=False)
+        out.update(review397=plan,round397=0,root397=out['id'],original397=out['prompt'],prompt=question(out['prompt'],plan.get('dispatch318')),fetch34=False,names34=[],inlineTables=False,csvText=False)
         check(len(out['prompt'])<=128000,'TEXT')
-        if plan.get('includeLast'):
+        if plan.get('dispatch318'):
+            check(not files,'INVALID')
+        elif plan.get('includeLast'):
             check(not any(f['name']=='Agent-Result-0.md' for f in files),'DUPLICATE_NAME')
             if not plan.get('wait'):
                 files=clean_summary3102([*files,latest(auto.node.chats[plan['chat']]['rows'][-1]['text'],0)])
@@ -130,7 +141,7 @@ def resume_evidence(auto,row):
     # A local owner can upgrade a paused, completed revision in place. Never replay a send.
     j=auto.jobs;n=auto.node;cfg=row.get('review397') or {}
     check(row['phase']=='closed' and not row.get('problem') and not row.get('filed') and row.get('delivery')
-          and not row.get('next397') and not row.get('end397') and cfg and not row.get('from34')
+          and not row.get('next397') and not row.get('end397') and cfg and not cfg.get('dispatch318') and not row.get('from34')
           and row.get('source')=='browser34' and auto.active(row),'STALE')
     c=n.chats.get(cfg['chat']);event=n.find(row['delivery'])
     check(c and not c['readonly'] and c['native']==cfg['native'] and c['provider']==cfg['provider']
@@ -141,6 +152,9 @@ def resume_evidence(auto,row):
     return j.change(row,'received',review397=dict(cfg,evidence399=True))
 
 def package_turn(auto,row,cfg,c,num,initial=False):
+    if cfg.get('dispatch318'):
+        check(initial and num==0 and row['root397']==row['id'],'STALE')
+        return evidence399.collect(cfg['cwd'],row['root397'],num)
     # The initial native reply predates the handoff instructions. Ask the same agent
     # for a scoped export once. A later retry reuses that command and its folder.
     j=auto.jobs;n=auto.node;root=row['root397']
@@ -270,8 +284,13 @@ def run(auto,row,r):
     check(c and not c['readonly'] and c.get('native')==cfg['native'] and c['provider']==cfg['provider']
           and str(owner34.work(n,c))==cfg['cwd'],'WRONG_THREAD')
     num=row['round397']
+    once=cfg.get('dispatch318')
+    if once:
+        check(num==0 and cfg.get('evidence399') and not cfg.get('wait') and not cfg.get('reviewOnly399'),'STALE')
     if row['phase']=='after397':
-        files=j.parts(row,'out')
+        # The dispatch input is only the export. A crash after writing the pack
+        # but before updating the journal must not append those files again.
+        files=[] if once else j.parts(row,'out')
         if cfg.get('wait'):
             event=n.find(cfg['wait'])
             check(event and event.get('chat')==cid,'NOT_FOUND')
@@ -288,7 +307,7 @@ def run(auto,row,r):
             more,info,groups=evidence399.package(0,*pack,site=row['site'],room=10-len(files))
             files+=more
             prompt=row['original397']+evidence399.request(0,info)
-            if not cfg.get('reviewOnly399'):prompt=question(prompt)
+            if not cfg.get('reviewOnly399'):prompt=question(prompt,once)
             files,prompt,meta=stage399(j,row['id'],0,files,prompt,info,groups,pack)
             update.update(prompt=prompt,**meta)
             check(len(update['prompt'])<=128000,'TEXT')
@@ -297,6 +316,7 @@ def run(auto,row,r):
         j.change(row,'ready',items=parcels.manifest(files),**update)
         return
     if row['phase']!='received':return
+    if once:check(row.get('source')=='browser34','REVIEW_UNREAD399')
     reply=answer(j,row)
     check(reply,'EMPTY_REPLY')
     if row.get('filed'):return
@@ -306,6 +326,10 @@ def run(auto,row,r):
             return recover_receipt(auto,row,r)
         j.change(row,'received',checked399=True)
         row=j.rows[row['id']]
+    if once:
+        check(row.get('checked399') and row.get('evidence399'),'REVIEW_UNREAD399')
+        import dispatch318
+        return dispatch318.deliver(auto,row,reply)
     if cfg.get('reviewOnly399'):
         check(row.get('checked399') and row.get('evidence399'),'REVIEW_UNREAD399')
         return j.change(row,'received',end397='单次复核已收件',filed=True)

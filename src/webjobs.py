@@ -223,7 +223,9 @@ class Jobs:
         if a.get('new397') or a.get('review397'):
             check(not (a.get('manual') or a.get('posted') or chat or out['case']),'INVALID')
             check(a.get('route396') or a.get('_peer'),'REVOKED')
-            out['intent397']=sha(encode([a.get('new397'),a.get('review397'),a.get('fetch397')]))
+            intent=[a.get('new397'),a.get('review397'),a.get('fetch397')]
+            if a.get('_dispatch318') is True:intent.append(True)
+            out['intent397']=sha(encode(intent))
         digest=sha(encode(out))
         if k in self.rows:
             prev=self.rows[k];check(digest==prev['payloadHash'],'DUPLICATE')
@@ -309,7 +311,11 @@ class Jobs:
         if cmd=='history3102':
             import webhistory3102
             return webhistory3102.history(self,a)
-        if cmd=='submit':return self.submit(a)
+        if cmd=='submit':
+            # Internal continuations use submit() directly. Never downgrade a
+            # forged one-shot request to a normal multi-round handoff.
+            check('_dispatch318' not in a and '_next397' not in a,'INVALID')
+            return self.submit(a)
         if cmd=='list':
             rows=sorted(self.rows.values(),key=lambda x:-x['changed'])
             return [{k:v for k,v in self.public(x).items()if k not in ('prompt','text','original396','previousPrompt34','original397')}for x in rows]

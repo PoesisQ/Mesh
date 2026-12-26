@@ -22,6 +22,20 @@ body .shortcuts317 .link{padding:7px 13px;min-height:38px;font-size:14px;color:v
 .task317 .mode317{font-size:13px;color:var(--blue);line-height:1.6;flex:none}
 .task317 .plain317{padding:12px 0}
 .task317 .link{margin-top:6px}
+.pilot317 .grant318,.pilot317 .notice318{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:15px 17px;border-radius:20px;background:var(--mild);overflow-wrap:anywhere}
+.pilot317 .notice318{margin-bottom:14px}
+.grant318 .bar{align-items:center;gap:8px;flex-wrap:nowrap}
+.grant318 .bar b{min-width:0;line-height:1.45}
+.grant318 .bar :is(button,time){flex:none;margin:0}
+.grant318 .phase318{color:var(--blue);font-size:15px;font-weight:550;line-height:1.5}
+.grant318 details{font-size:14px;line-height:1.6}
+.grant318 summary{cursor:pointer;padding:5px 0}
+.grant318 .plain317{font-size:14px}
+.grant318 .shortcuts317{margin-top:4px}
+body .grant318 .shortcuts317 .link{background:var(--sheet)}
+.grants318 :is(label,.select38){min-width:0;max-width:100%}
+.grants318 .choice38{align-items:flex-start;line-height:1.55}
+.grants318 textarea{min-height:72px}
 .filters317{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .filters317>*{min-width:0}
 .feed317{gap:0}

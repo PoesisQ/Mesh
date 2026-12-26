@@ -224,9 +224,21 @@ class Bridge:
             s['stage']='stopping'
             if p=='agy':return dict(terminationBehavior='terminate')
             return self.stop_codex(k,s,topic)
-        messages=[item['text']for item in valid]
+        # Record a steer only at the point this hook can actually include it.
+        # A failed checkpoint must not suppress other independent inputs.
+        messages=[]
         for item in valid:
+            if item['cmd']=='steer' and item.get('accepted318') is not None:
+                try:
+                    if item['accepted318']() is False:continue
+                except Exception:
+                    continue
+            messages.append(item['text'])
             if item['control']:item['control'].inputsDone.append(item['text'])
+        if not messages:
+            s['stage']='revoked'
+            if topic=='Stop':self.end(k,s,'ended')
+            return {}
         s['stage']='handed'
         if p=='agy':
             answer=dict(injectSteps=[dict(userMessage=t)for t in messages])
@@ -250,13 +262,15 @@ class Bridge:
         if topic=='PostToolUse':
             return dict(decision='block',reason=reason,hookSpecificOutput=dict(hookEventName=topic,additionalContext=reason))
         return {}
-    def push(self,c,cmd,text,run,valid,ctl=None):
+    def push(self,c,cmd,text,run,valid,ctl=None,accepted318=None):
         s=self.find(c)
         check(s,'NO_HOOK')
         check(run and s['run']==run,'STALE')
         check(s['stage']!='stopping' and not any(r['cmd']=='stop' for r in s['items']),'STOPPED')
         if cmd=='stop':s['items'].clear()
-        s['items'].append(dict(cmd=cmd,text=text,valid=valid,c=c,control=ctl))
+        item=dict(cmd=cmd,text=text,valid=valid,c=c,control=ctl)
+        if accepted318 is not None:item['accepted318']=accepted318
+        s['items'].append(item)
         s['stage']='queued';self.n.changed()
         return 'pending-step'
     def end(self,k,s,why):

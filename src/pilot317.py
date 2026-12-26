@@ -13,7 +13,7 @@ FILE = 'operator317.bin'
 ENDPOINT = 'https://api.openai.com/v1/responses'
 MODELS = ('gpt-5.4-mini', 'gpt-5.4', 'gpt-6.2-sol', 'gpt-6.3-astra')
 ACTIONS = ('progress', 'open', 'summarize', 'pending', 'files', 'timeline',
-           'send', 'steer', 'stop', 'new', 'connect', 'review', 'model', 'usage', 'help')
+           'send', 'steer', 'stop', 'new', 'connect', 'review', 'review_return', 'model', 'usage', 'help')
 AGENTS = ('', 'Codex', 'Antigravity', 'DSH', 'ChatGPT', 'Gemini')
 FIELDS = {k: {'type': 'string'} for k in
           ('action', 'target', 'agent', 'device', 'other', 'partner', 'message', 'answer')}
@@ -30,7 +30,11 @@ PLANNER = """你是 Mesh 的指令解析器。只判断用户的意图，实际�
 上一条答复总结、解释某段对话用 summarize，文件用 files，待我处理的问题和授权用 pending，用量用 usage。
 给已有助手发指示用 send，补充正在执行的指示用 steer，停止用 stop，发起新对话用 new。调整模型、思考强度用 model。
 连两段对话用 connect，送成果给另一方评审或解释用 review。other 是另一端的关键词，partner 是另一端助手。
-如“把tradi交给Gemini复审”则 target=tradi，partner=Gemini，agent 留空。只有 connect 与 review 才填 partner。
+如“把tradi交给Gemini复审”则 target=tradi，partner=Gemini，agent 留空。
+仅当用户直接要求把当前成果交给 Gemini 或 ChatGPT 评审并明确交回原 Codex 继续做时，选 review_return。
+例“把tradi这轮做出来的成果交给Gemini审，审完交回Codex继续做”应填 action=review_return，target=tradi，partner=Gemini，agent=Codex，其他字段为空。
+若指定网站对话标题则 other 只填该标题。涉及改发、多个对象、额外条件、反复循环或只有单向操作用 review。提问、举例、转述、否定均不得选 review_return。
+只有 connect、review 和 review_return 才填 partner。
 只明确要求给助手发送的正文逐字填 message，
 不要改写或补充指示。不要把查询当成发送。不支持或普通问答用 help，answer 用中文简短解答或询问，不能假定设备状态。
 不能请求用户提供密钥。其他动作 answer 留空。"""
@@ -147,12 +151,20 @@ class Operator:
                 return self.status()
             if cmd in ('save','remove'):
                 return self.configure(a)
+        if cmd=='dispatch318':
+            return self.node.dispatch318.command(a,peer)
         check(cmd in ('plan','brief'), 'INVALID')
         check(self.available(bool(peer)), 'REVOKED' if peer else 'GPT_MISSING')
         check(peer not in self.busy and len(self.busy)<4, 'GPT_BUSY')
         text = plain(a.get('text'), 4000)
         check(redact(text)==text, 'GPT_SECRET')
         brief = cmd=='brief'
+        if not brief and hasattr(self.node,'dispatch318'):
+            current=self.node.dispatch318.replay(a,peer)
+            if current:
+                plan=dict.fromkeys(FIELDS,'')
+                plan.update(action='review',target=current['alias'],agent='Codex',partner=current['site'])
+                return dict(plan=plan,dispatch318=current,model=self.cfg['model'],tokens=0)
         content = json.dumps(dict(request=text, excerpt=redact(plain(a.get('excerpt'),12000))),
                              ensure_ascii=False) if brief else text
         model, epoch = self.cfg['model'], self.epoch
@@ -169,6 +181,8 @@ class Operator:
             self.save(dict(self.cfg, calls=self.cfg.get('calls',0)+1, tokens=self.cfg.get('tokens',0)+tokens))
             valid()
             value = dict(summary=raw) if brief else dict(plan=parse(raw,text))
+            if not brief and hasattr(self.node,'dispatch318'):
+                value.update(self.node.dispatch318.decide(a,value['plan'],peer))
             return dict(value, model=model, tokens=tokens)
         except asyncio.TimeoutError:
             raise Problem('GPT_NETWORK') from None

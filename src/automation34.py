@@ -198,6 +198,9 @@ class Automation:
     def active(self,row):
         r=self.routes.get(row.get('auto'))
         if not r or not r['enabled'] or r['epoch']!=row.get('epoch34'):return
+        if row.get('review397',{}).get('dispatch318'):
+            dispatcher=getattr(self.node,'dispatch318',None)
+            if not dispatcher or not dispatcher.allowed(row):return
         if row.get('from34'):
             link=self.node.contacts.get(row['from34'])
             if not link or not link.permitted() or not link.trusted or link.edge.version!=row['grant34'] or row['from34'] not in self.peers396(r):return
@@ -486,8 +489,11 @@ class Automation:
                     if not r:self.cancel(row);continue
                     if row.get('problem'):continue
                     if row.get('review397'):
-                        import recovery310
-                        if not recovery310.following(self,row):review397.run(self,row,r)
+                        if row['review397'].get('dispatch318'):
+                            review397.run(self,row,r)
+                        else:
+                            import recovery310
+                            if not recovery310.following(self,row):review397.run(self,row,r)
                     elif row['phase']=='received' and not row.get('new397'):self.file(row,r)
                 except Exception as exc:
                     if self.jobs.rows.get(row['id']) is row:self.jobs.change(row,row['phase'],problem=safe_error(exc))

@@ -16,7 +16,9 @@ partial class Kiwi {
     static bool ValidRoot(string path){
         if(String.IsNullOrEmpty(path)||!Match(Path.GetDirectoryName(path),ParentDir))return false;
         string name=Path.GetFileName(path);
-        return Match(name,"Mesh-"+VersionLabel)||System.Text.RegularExpressions.Regex.IsMatch(name,@"^Mesh-3\.15\.4-[0-9A-F]{10}$");
+        string prefix="Mesh-"+VersionLabel;
+        return Match(name,prefix)||(name.StartsWith(prefix+"-",StringComparison.OrdinalIgnoreCase)
+            &&System.Text.RegularExpressions.Regex.IsMatch(name.Substring(prefix.Length+1),@"\A[0-9A-F]{10}\z"));
     }
     static bool InstalledHere(){return ValidRoot(SourceDir)&&Match(Path.GetFileName(Source),"Mesh-Connect.exe");}
     static void GuardRoot(){
