@@ -69,6 +69,25 @@ class Read(unittest.TestCase):
         self.assertEqual(v['count'],6)
         self.assertFalse(v['partial'])
         self.assertEqual(self.receive(['another','branch'],True)['count'],2)
+    def test_stale_hidden_tab_cannot_erase_verified_official_reply(self):
+        self.receive(['one','two','question','verified answer'])
+        self.a.jobs=Obj(rows={'receipt':dict(profile34=self.p,url=self.url,
+           site='Gemini',phase='received',source='browser34',checked399=True,
+           changed=now(),text='verified answer')})
+        key=self.item()
+        t=self.cmd('read',id=key)['ticket']
+        item=self.poll()
+        self.assertTrue(item['deep'] and item['fresh319'])
+        self.finish(t,url=self.url,messages=[dict(role='user',text='one'),dict(role='assistant',text='two'),
+                     dict(role='user',text='question')],busy=True)
+        fresh=self.cmd('page',id=key)
+        self.assertFalse(fresh['busy'])
+        self.assertEqual(fresh['messages'][-1]['text'],'verified answer')
+        # A different question or a different profile must never inherit an answer.
+        self.assertEqual(self.receive(['one','two','branch'])['count'],3)
+        self.receive(['one','two','question','verified answer'])
+        self.a.jobs.rows['receipt']['profile34']='0'*32
+        self.assertEqual(self.receive(['one','two','question'])['count'],3)
     def test_pagination_and_expired(self):
         v=self.receive(list(map(str,range(45))))
         self.assertEqual(v['earlier'],13)

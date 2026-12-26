@@ -5,6 +5,18 @@ from wire import sha,encode,word,uid,now,FILE_MAX
 from native import check,Problem
 from desk import safe_error,safe_text
 import webjobs,parcels,owner34,review397
+RESTAGE319='官网保留了问题，但附件栏为空。等待重新附加原件。'
+TRANSIENT319=re.compile(
+    r'继续收件不会重发|官网没有响应|未定位聊天输入区|官网输入框暂时不可用|暂时找不到发送按钮|'
+    r'等官网就绪|没有找到本地文件菜单|网络(?:中断|连接|错误)|请先打开电脑工作台|'
+    r'No tab with id|Frame with ID|frame was removed|tab was closed|'
+    r'context invalidated|The message port closed|network error|ERR_(?:CONNECTION|NETWORK|TIMED_OUT)',re.I)
+
+def repeatable319(row):
+    if not row.get('review397',{}).get('dispatch318') or not row.get('auto') or row.get('lease'):return False
+    if row['phase']=='ready':return not row.get('source') and not row.get('baseline')
+    return row['phase'] in ('waiting','unknown') and bool(row.get('baseline'))
+
 class Automation:
     def __init__(self,jobs):
         self.jobs=jobs;self.node=jobs.node
@@ -271,6 +283,7 @@ class Automation:
             head=q[0]
             info.update(blocker=head['id'],position=next((i+1 for i,r in enumerate(q) if r['id']==k),0))
             hint='前一条还在'+{'sending':'发送','waiting':'等回复','ready':'准备材料','unknown':'核对发送结果'}[head['phase']]
+        elif row.get('retryAt319',0)>now():hint='连接恢复后继续收件，不会重发' if row.get('baseline') else '等网页恢复后继续准备'
         elif row.get('checkAt3102',0)>now():hint='等官网显示附件'
         elif not hint:hint={'ready':'等浏览器取件','waiting':'核对官网回复','sending':'等待发送回执','unknown':'核对发送结果，不重发'}[row['phase']]
         if hint=='等官网回答' and info['age']>=180:
@@ -279,7 +292,7 @@ class Automation:
     def next315(self,profile,busy):
         # Rotate between conversations (also after a dropped native-host reply).
         heads=[q[0] for q in self.lanes315(profile).values()]
-        heads=[r for r in heads if r['id'] not in busy and r['phase']!='sending' and
+        heads=[r for r in heads if r['id'] not in busy and r['phase']!='sending' and r.get('retryAt319',0)<=now() and
                not (r['phase']=='ready' and r.get('checkAt3102',0)>now())]
         if heads:
             r=min(heads,key=lambda x:(self.turns315.get(x['id'],0),x['created']))
@@ -318,7 +331,9 @@ class Automation:
                         return dict(op='options396',site='Gemini',url=item['url'],id=key,**item['options'])
             r=self.next315(profile,set(p.get('busy',[])))
             if r:
-                return dict(op='auto',new397=bool(r.get('new397')),id=r['id'],rev=r['rev'],site=r['site'],url=r['url'],model=r['model'],effort=r['effort'],
+                proof=bool(r.get('review397',{}).get('dispatch318') and
+                           ((r.get('evidence399') or {}).get('mark') or (r.get('batch399') or {}).get('marks')))
+                return dict(op='auto',proof319=proof,new397=bool(r.get('new397')),id=r['id'],rev=r['rev'],site=r['site'],url=r['url'],model=r['model'],effort=r['effort'],
                              items=[] if r.get('inline34')else r['items'],previousPrompt=r.get('previousPrompt34',''),prompt=r['prompt'],phase=r['phase'],baseline=r.get('baseline',''),names=r['names34'],fetch=r['fetch34'])
             return None
         k=p.get('id');row=j.rows.get(k)
@@ -331,6 +346,22 @@ class Automation:
             self.progress.pop(k,None)
             check(row['rev']==p['rev'],'STALE')
             error=str(p['error'])[:170]
+            # The linked extension has verified a stable, empty Gemini tray
+            # and pinned the original URL, question and item digests. It must
+            # still pass the normal one-use send lease after reattaching.
+            if (error==RESTAGE319 and row['phase']=='ready' and row['site']=='Gemini'
+                and 0<len(row.get('items',()))<=10 and not row.get('restaged319')
+                and not any(row.get(k) for k in ('baseline','lease','source','inline34','problem'))):
+                j.change(row,'ready',problem='',restaged319=True,checkAt3102=0)
+                return 'ready'
+            if repeatable319(row) and TRANSIENT319.search(error):
+                # Preserve the pre-click fingerprint in all post-send states.
+                # The retry can only collect a reply, even after host restart.
+                count=row.get('retries319',0)+1
+                delay=(12,30,75,150,300)[min(count,5)-1]
+                j.change(row,row['phase'],problem='SEND_UNKNOWN' if row['phase']=='unknown' else '',
+                         retries319=count,retryAt319=now()+delay)
+                return row['phase']
             # Gemini can expose the draft before it paints any attachment chips.
             # Only recheck a prepared draft. No upload bytes, no acquired send lease.
             n=row.get('checks3102',0)
@@ -366,7 +397,7 @@ class Automation:
             head=self.lanes315(profile).get(row['url'],[])
             check(head and head[0]['id']==k,'STALE')
             marker=p['baseline'];check(word(marker,64),'INVALID')
-            token=uid();v=j.change(row,'sending',lease=token,baseline=marker)
+            token=uid();v=j.change(row,'sending',lease=token,baseline=marker,retryAt319=0,retries319=0)
             return dict(rev=v['rev'],lease=token)
         if cmd=='receipt':return j.call(p)
         if cmd=='complete':

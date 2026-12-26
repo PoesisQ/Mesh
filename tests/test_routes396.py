@@ -99,6 +99,23 @@ class RouteTests(unittest.TestCase):
   post('error',error='官网型号已变')
   self.assertEqual(self.j.rows[k]['problem'],'官网型号已变')
   self.assertIsNone(post('poll'))
+ def test_one_verified_empty_draft_rearms_before_lease_only(self):
+  from automation34 import RESTAGE319
+  k,post,error=self._draft3102()
+  post('error',error=RESTAGE319)
+  self.assertTrue(self.j.rows[k]['restaged319'])
+  self.assertEqual(post('poll')['phase'],'ready')
+  self.assertEqual(post('out')[0]['name'],'report.md')
+  post('error',error=RESTAGE319)
+  self.assertIsNone(post('poll'))
+  self.assertEqual(self.j.rows[k]['problem'],RESTAGE319)
+ def test_no_restage_after_lease(self):
+  from automation34 import RESTAGE319
+  k,post,error=self._draft3102()
+  post('lease',baseline='0'*64)
+  post('error',error=RESTAGE319)
+  self.assertEqual(self.j.rows[k]['phase'],'unknown')
+  self.assertIsNone(post('poll'))
  def test_no_retry_after_submission3102(self):
   k,post,error=self._draft3102()
   lease=post('lease',baseline='a'*64)

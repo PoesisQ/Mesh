@@ -27,6 +27,14 @@ class Reader:
         link.edge.reads311.clear()
     def online(self,site):
         return [p for p,sites in self.profiles.items() if site in sites and self.a.heartbeat.get(p,0)>now()-45]
+    def last_review(self,profile,url):
+        rows=getattr(getattr(self.a,'jobs',None),'rows',{})
+        # Only the exact bound account and URL. Never fill a website response
+        # with locally generated text or with another profile's cache.
+        return max((row for row in rows.values() if row.get('profile34')==profile
+                    and row.get('url')==url and row.get('site')=='Gemini'
+                    and row.get('phase')=='received' and row.get('source')=='browser34'
+                    and row.get('checked399')),key=lambda r:r['changed'],default=None)
     def poll(self,p):
         profile=p['profile']
         self.profiles[profile]=[s for s in SITES if s in (p.get('sites311')or [])] if p.get('build',0)>=31100 else []
@@ -39,7 +47,12 @@ class Reader:
             if x['sent'] or x['profile']!=profile or x['site'] not in self.profiles[profile]:continue
             if x['peer'] and not access(self.n.contacts.get(x['peer'])):continue
             x['sent']=True
-            return dict(op='read311',id=k,site=x['site'],kind=x['kind'],url=x.get('url',''),deep=x.get('deep',False))
+            fresh=x['kind']=='read' and not x.get('deep') and x['site']=='Gemini' and bool(
+                self.last_review(profile,x['url']))
+            # Earlier extensions only know how to create an independent
+            # background view with deep=True. Newer ones needn't scroll it.
+            return dict(op='read311',id=k,site=x['site'],kind=x['kind'],url=x.get('url',''),
+                        deep=x.get('deep',False) or fresh,fresh319=fresh)
     def enqueue(self,profile,site,kind,peer,url='',deep=False):
         for key,x in self.jobs.items():
             if (x['profile'],x['site'],x['kind'],x['url'],x['peer'],x['deep'])==(profile,site,kind,url,peer,deep) and x['until']>=now():return key
@@ -174,14 +187,26 @@ class Reader:
                     clean.append(turnlog.timed(dict(role=m['role'],text=safe_text(m['text'],1400000),files=[safe_text(n,200)for n in m.get('files',[])[:40]]),m.get('at')))
                 doc=dict(id=key,url=x['url'],messages=clean,at=now(),busy=bool(v.get('busy')),partial=bool(v.get('partial')))
                 # A refresh that only renders the tail must not discard already verified older text.
-                if doc['partial'] and (self.n.root/fname(key)).exists():
+                if (doc['partial'] or clean[-1]['role']=='user') and (self.n.root/fname(key)).exists():
                     prior=json.loads(self.v.get(fname(key)))
                     old=prior['messages']
-                    if prior['url']==x['url'] and len(clean)>1 and len(old)>len(clean):
+                    if prior['url']==x['url'] and prior['id']==key and len(clean)>1:
                         def content(msgs):return [(m['role'],m['text'],m.get('files',[])) for m in msgs]
                         before,after=content(old),content(clean)
+                        if (site=='Gemini' and clean[-1]['role']=='user' and len(old)>=3 and
+                            old[-1]['role']=='assistant' and before[-3:-1]==after[-2:]
+                            and sum(v==after[-1] for v in before)==1):
+                            receipt=self.last_review(profile,x['url'])
+                            if receipt:
+                                import review397
+                                try:verified=review397.answer(self.a.jobs,receipt)
+                                except (OSError,ValueError,Problem):verified=None
+                                if verified and verified==old[-1]['text']:
+                                    clean.append(old[-1])
+                                    after=content(clean)
+                                    doc['busy']=False
                         hits=[i for i in range(len(old)-1) if before[i:i+2]==after[:2]]
-                        if len(hits)==1 and before[hits[0]:]==after[:len(old)-hits[0]]:
+                        if doc['partial'] and len(old)>len(clean) and len(hits)==1 and before[hits[0]:]==after[:len(old)-hits[0]]:
                             for a,b in zip(old[hits[0]:],clean):
                                 if a.get('at'):b.setdefault('at',a['at'])
                             doc.update(messages=old[:hits[0]]+clean,partial=prior['partial'])

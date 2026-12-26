@@ -51,6 +51,8 @@ def receipt(row, expected=None):
     path = ownership37.source(t)
     check(path,'UNCONFIRMED')
     state = ownership37.probe(path)
+    if not state and turn['status']=='completed':
+        state=ownership37.receipt_marker(path)
     check(state != ('turn_aborted',ident) and turn['status'] != 'failed' and not turn.get('error'),'NATIVE_STOP397')
     if turn['status'] == 'completed':
         check(state == ('task_complete',ident),'UNCONFIRMED')

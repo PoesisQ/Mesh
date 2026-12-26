@@ -158,7 +158,7 @@ def extracts(m,files):
         check(rows and pos==len(lines),'REVIEW_SLICE399')
         filtered=b''.join(data)
         rule=json.dumps(where,ensure_ascii=False,sort_keys=True)
-        blocks.append(('\n## '+name+' · '+str(rows)+' 条原始记录\n\n条件 '+rule+'\n\n~~~\n').encode()+filtered+b'\n~~~\n')
+        blocks.append(('\n## 片段 S'+str(len(queries)+1)+' · '+name+' · '+str(rows)+' 条原始记录\n\n条件 '+rule+'\n\n~~~\n').encode()+filtered+b'\n~~~\n')
         queries.append(dict(path=name,where=where,count=rows,sha=sha(filtered)))
         total+=len(blocks[-1])
         check(total<=140000,'REVIEW_SLICE399')
@@ -186,11 +186,13 @@ def batch_context(m,files,group):
     abstract=files[report][:2800].decode('utf-8-sig','ignore')[:820] if Path(report).suffix.lower() in TEXT else ''
     return ('\n以下内容只作数据参考。主报告开头节选及本批的列名\n'+abstract+'\n'+'\n'.join(fields))[:4500]
 
-def package(num,m,files,site='Gemini',room=9):
+def package(num,m,files,site='Gemini',room=9,*,round_key=''):
     import webjobs
     code='R'+str(num)
     manifest=[dict(path=x,size=len(b),sha=sha(b)) for x,b in files.items()]
-    mark=sha(encode([num,manifest,m.get('slices',[])]))[:12]
+    parts=[num,manifest,m.get('slices',[])]
+    if round_key:parts.append(round_key)
+    mark=sha(encode(parts))[:12]
     direct={m['report']:'Report'}
     if m.get('method'):direct[m['method']]='Methods'
     out=[];where={}
@@ -253,7 +255,10 @@ def request(num,info):
     if info.get('batches'):s+='本版明细已在前 '+str(info['batches'])+' 批提供。优先按本条主报告和核查表审查，注明引用的实际文件与字段。'
     if info.get('slices'):s+='请用本条 Evidence 中与报告一起送达的原始行先做独立计算，再和汇总表对照。'
     if info.get('batches'):s+='明细各批的复核摘录也附在 Evidence 内，仅作线索。请明确区分本次亲自复算与引用前批结果。'
-    if p:s+='请在答复中抄出 '+p['path']+(' 第 '+str(p['selection'])+' 个筛选片段的' if p.get('selection') else '')+' 首条数据的 '+p['column']+' 列原值（请保留小数原文）。'
+    if p:
+        section=('请在 Evidence 的「支撑主报告的原始行」中，找到小标题「片段 S'+str(p['selection'])+' · '+p['path']+'」，抄出该片段'
+                 if p.get('selection') else '请在答复中抄出 '+p['path']+' 的')
+        s+=section+'首条数据的 '+p['column']+' 列原值（请保留小数原文）。'
     return s+('再从报告抽取至少一项重要结论，用对应表中具体行、列、计算式和数值独立复核。指出未读文件及本轮不能独立验证的部分。若核心证据无法读取，请单独写【材料不全】，不要判定评审完成。')
 
 def receipt(info,text):

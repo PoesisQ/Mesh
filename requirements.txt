@@ -4,3 +4,4 @@ segno==1.6.6
 wsproto==1.2.0
 h11==0.16.0
 Pillow==13.0.0
+zstandard==0.25.0

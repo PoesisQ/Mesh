@@ -123,7 +123,7 @@ class Server:
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
             return dict(n.snapshot(),operator317=n.operator317.available(),resume317=pilot317.resume(n),
-                        pending312=n.dsh312.badge(),desktopVersion='3.18.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+                        pending312=n.dsh312.badge(),desktopVersion='3.19.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -429,6 +429,7 @@ def main():
             return
         if os.name=='nt' and getattr(sys,'frozen',False) and path==choose_home().resolve():
             with contextlib.suppress(OSError):host34.register(path)
-        try:asyncio.run(Server(Node(path)).run(a.no_open))
+        import winloop319
+        try:winloop319.run(Server(Node(path)).run(a.no_open))
         except KeyboardInterrupt:pass
 if __name__=='__main__':main()

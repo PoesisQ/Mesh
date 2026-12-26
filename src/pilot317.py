@@ -13,7 +13,7 @@ FILE = 'operator317.bin'
 ENDPOINT = 'https://api.openai.com/v1/responses'
 MODELS = ('gpt-5.4-mini', 'gpt-5.4', 'gpt-6.2-sol', 'gpt-6.3-astra')
 ACTIONS = ('progress', 'open', 'summarize', 'pending', 'files', 'timeline',
-           'send', 'steer', 'stop', 'new', 'connect', 'review', 'review_return', 'model', 'usage', 'help')
+           'send', 'steer', 'stop', 'new', 'connect', 'review', 'review_return', 'review_loop', 'model', 'usage', 'help')
 AGENTS = ('', 'Codex', 'Antigravity', 'DSH', 'ChatGPT', 'Gemini')
 FIELDS = {k: {'type': 'string'} for k in
           ('action', 'target', 'agent', 'device', 'other', 'partner', 'message', 'answer')}
@@ -33,8 +33,10 @@ PLANNER = """你是 Mesh 的指令解析器。只判断用户的意图，实际�
 如“把tradi交给Gemini复审”则 target=tradi，partner=Gemini，agent 留空。
 仅当用户直接要求把当前成果交给 Gemini 或 ChatGPT 评审并明确交回原 Codex 继续做时，选 review_return。
 例“把tradi这轮做出来的成果交给Gemini审，审完交回Codex继续做”应填 action=review_return，target=tradi，partner=Gemini，agent=Codex，其他字段为空。
-若指定网站对话标题则 other 只填该标题。涉及改发、多个对象、额外条件、反复循环或只有单向操作用 review。提问、举例、转述、否定均不得选 review_return。
-只有 connect、review 和 review_return 才填 partner。
+若用户明确命令一段已命名的 Codex 研究和一个官网对话持续往返评审、改进直到用户叫停，用 review_loop。也适用于只说出来源别名及评审网站。
+例“让tradi和Gemini持续来回评审、研究、再评审，直到我叫停”应填 action=review_loop，target=tradi，partner=Gemini，agent=Codex，其他字段为空。说不要打断研究不影响这个意图。
+若指定网站对话标题则 other 只填该标题。涉及改发、多个对象、指定轮数、额外条件或只有单向操作用 review。提问、举例、转述、否定均不得选 review_return 或 review_loop。
+只有 connect、review、review_loop 和 review_return 才填 partner。
 只明确要求给助手发送的正文逐字填 message，
 不要改写或补充指示。不要把查询当成发送。不支持或普通问答用 help，answer 用中文简短解答或询问，不能假定设备状态。
 不能请求用户提供密钥。其他动作 answer 留空。"""
@@ -154,17 +156,22 @@ class Operator:
         if cmd=='dispatch318':
             return self.node.dispatch318.command(a,peer)
         check(cmd in ('plan','brief'), 'INVALID')
-        check(self.available(bool(peer)), 'REVOKED' if peer else 'GPT_MISSING')
-        check(peer not in self.busy and len(self.busy)<4, 'GPT_BUSY')
+        if peer:check(self.available(True),'REVOKED')
         text = plain(a.get('text'), 4000)
         check(redact(text)==text, 'GPT_SECRET')
         brief = cmd=='brief'
-        if not brief and hasattr(self.node,'dispatch318'):
-            current=self.node.dispatch318.replay(a,peer)
+        dispatch=getattr(self.node,'dispatch318',None)
+        if not brief and dispatch:
+            current=dispatch.replay(a,peer)
             if current:
                 plan=dict.fromkeys(FIELDS,'')
                 plan.update(action='review',target=current['alias'],agent='Codex',partner=current['site'])
-                return dict(plan=plan,dispatch318=current,model=self.cfg['model'],tokens=0)
+                return dict(plan=plan,dispatch318=current,model=self.cfg.get('model',''),tokens=0)
+            local=dispatch.controls(a,peer)
+            if local:return dict(local,model='',tokens=0)
+            gate=dispatch.stop_epoch
+        check(self.available(bool(peer)), 'REVOKED' if peer else 'GPT_MISSING')
+        check(peer not in self.busy and len(self.busy)<4, 'GPT_BUSY')
         content = json.dumps(dict(request=text, excerpt=redact(plain(a.get('excerpt'),12000))),
                              ensure_ascii=False) if brief else text
         model, epoch = self.cfg['model'], self.epoch
@@ -181,8 +188,11 @@ class Operator:
             self.save(dict(self.cfg, calls=self.cfg.get('calls',0)+1, tokens=self.cfg.get('tokens',0)+tokens))
             valid()
             value = dict(summary=raw) if brief else dict(plan=parse(raw,text))
-            if not brief and hasattr(self.node,'dispatch318'):
-                value.update(self.node.dispatch318.decide(a,value['plan'],peer))
+            if not brief and dispatch:
+                if value['plan']['action'] in ('review_return','review_loop') and gate!=dispatch.stop_epoch:
+                    value['plan']['action']='review'
+                    value.update(note318='期间收到了停止指令，没有启动评审。')
+                else:value.update(dispatch.decide(a,value['plan'],peer))
             return dict(value, model=model, tokens=tokens)
         except asyncio.TimeoutError:
             raise Problem('GPT_NETWORK') from None

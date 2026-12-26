@@ -32,6 +32,21 @@ body .shortcuts317 .link{padding:7px 13px;min-height:38px;font-size:14px;color:v
 .grant318 summary{cursor:pointer;padding:5px 0}
 .grant318 .plain317{font-size:14px}
 .grant318 .shortcuts317{margin-top:4px}
+.loop319{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.loop319 .dim{margin:0}
+body .loop319 .link{background:var(--sheet);flex:none}
+.history319{border-top:1px solid var(--rim38);padding-top:7px}
+.history319 details[open]{padding-bottom:10px}
+.history319 b{display:block;font-weight:550;margin:8px 0 2px}
+.history319 .plain317{overflow-wrap:anywhere}
+.record319{margin-top:10px}
+.record319 .bar input{width:6em;min-width:0;font-size:14px;text-align:center}
+.record319 .bar .link{font-size:14px;padding:6px 10px;background:var(--sheet)}
+.record319 .bar .link:disabled{opacity:.45}
+.record319 .entry319{border-top:1px solid var(--rim38);padding:9px 0;margin-top:6px;line-height:1.5}
+.record319 .entry319 .dim{padding-top:3px}
+.record319 .plain317{padding-top:5px}
+.record319 .summary317{overflow-wrap:anywhere;max-width:100%}
 body .grant318 .shortcuts317 .link{background:var(--sheet)}
 .grants318 :is(label,.select38){min-width:0;max-width:100%}
 .grants318 .choice38{align-items:flex-start;line-height:1.55}

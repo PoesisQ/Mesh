@@ -37,6 +37,40 @@ def probe(path,limit=None):
     try:return latest(path,limit)
     except (ValueError,OSError):return None
 
+def receipt_stamp(path):
+    """The regular log always wins over a closed compressed snapshot."""
+    if not path or path.suffix!='.jsonl':return
+    try:
+        src=path if path.exists() else path.with_name(path.name+'.zst')
+        if not src.is_file() or src.resolve(strict=True)!=src:return
+        st=src.stat()
+        return src,st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns
+    except (OSError,ValueError,RuntimeError):return
+
+def receipt_marker(path):
+    """Called on a reader thread for one known delivery, never during discovery.
+
+    An inactive Codex thread can keep its .jsonl metadata after the actual
+    file becomes .jsonl.zst. Inspect lifecycle headers with bounded memory.
+    """
+    stamp=receipt_stamp(path)
+    if not stamp:return
+    if stamp[0]==path:return probe(path)
+    import io,zstandard
+    found=None
+    try:
+        with stamp[0].open('rb') as stream:
+            decoder=zstandard.ZstdDecompressor(max_window_size=134217728)
+            with io.BufferedReader(decoder.stream_reader(stream,read_across_frames=True)) as reader:
+                start=True
+                while chunk:=reader.readline(65536):
+                    if start and (hit:=marker.search(chunk[:4096])):
+                        ident=turnId.search(chunk[hit.end():hit.end()+4096])
+                        found=(hit[1].decode(),ident[1].decode()) if ident else None
+                    start=chunk.endswith(b'\n')
+        if start and stamp==receipt_stamp(path):return found
+    except (OSError,ValueError,zstandard.ZstdError):return
+
 class TurnMarker:
     """Read the current lifecycle marker, retaining an offset only on the same append-only rollout."""
     def __init__(self):

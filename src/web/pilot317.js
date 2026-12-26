@@ -66,7 +66,7 @@ const pilot317=(()=>{
      const host=el('section','pilot317 grants318',dim('正在读取本机对话…'));d.append(host);
      function paint({rules=[],chats=[],routes=[]}){
        if(!host.isConnected)return;
-       host.replaceChildren(dim('说出别名和评审平台，Mesh 会把这轮成果发到指定网页，再把意见交回原来的 Codex 对话继续做。'));
+       host.replaceChildren(dim('每条授权只连接下面选定的两段对话。默认评审一轮，持续评审需单独开启。'));
        for(const r of rules){
          const revoke=btn('撤销',async()=>{
            const next=await dispatch318('','remove',{id:r.id});
@@ -77,7 +77,18 @@ const pilot317=(()=>{
            dim('Codex · '+(r.source||'对话未接入')),dim(r.site+' · '+(r.title||'网页未连接')),
            dim([r.remote?'本机和我的其他设备':'仅本机',r.live?'运行中也可交接':'仅在空闲时交接'].join(' · ')));
          if(r.available===false)grant.append(dim('连接或对话有变化，已停用。请核对后重新添加。'));
-         else grant.append(dim('可以说「把'+r.alias+'这轮成果交给'+r.site+'审，审完交回Codex继续做」'));
+         else{
+           const [toggle,line]=check('允许持续评审，直到我叫停',!!r.continuous);
+           toggle.onchange=async()=>{
+             toggle.disabled=true;
+             try{
+               const next=await dispatch318('','continuous',{id:r.id,enabled:toggle.checked});
+               if(host.isConnected){paint(next);tip(toggle.checked?'已允许，发出指令后才开始':'已关闭持续评审')}
+             }catch(e){toggle.checked=!toggle.checked;tip(reason(e))}
+             finally{toggle.disabled=false}
+           };
+           grant.append(line,dim(r.continuous?'可以说「让'+r.alias+'和'+r.site+'持续来回评审，直到我叫停」':'可以说「把'+r.alias+'这轮成果交给'+r.site+'审，审完交回Codex继续做」'));
+         }
          if(r.focus)grant.append(plain(r.focus));
          host.append(grant)
        }
@@ -99,18 +110,19 @@ const pilot317=(()=>{
        alias.maxLength=80;focus.maxLength=2000;focus.rows=2;
        const [remote,devices]=check('允许我的其他设备发起、查看和停止评审',false);
        const [live,active]=check('Codex 运行中也可送审和接收意见，不中断任务',false);
+       const [continuous,repeat]=check('允许持续评审，直到我叫停',false);
        const note=dim('');
        const save=btn('添加授权',async()=>{
          if(!source.value||!route.value||!alias.value.trim()){
            note.textContent='选好两段对话，再填一个容易记的别名。';return
          }
          try{
-           const next=await dispatch318('','save',{cid:source.value,route:route.value,alias:alias.value.trim(),focus:focus.value.trim(),remote:remote.checked,live:live.checked});
+           const next=await dispatch318('','save',{cid:source.value,route:route.value,alias:alias.value.trim(),focus:focus.value.trim(),remote:remote.checked,live:live.checked,continuous:continuous.checked});
            if(host.isConnected){paint(next);body.scrollTop=0;tip('已添加授权')}
          }catch(e){note.textContent=reason(e)}
        },'primary');
        host.append(field('从哪段对话取成果',source),field('送到哪里评审',route),field('别名',alias),
-         field('评审重点',focus),devices,active,note,save)
+         field('评审重点',focus),devices,active,repeat,note,save)
      }
      dispatch318('','list').then(paint).catch(e=>host.replaceChildren(dim(reason(e))))
    })
@@ -119,22 +131,39 @@ const pilot317=(()=>{
    return !to&&privateLocal()?btn('自动评审权限',permissions318,'link'):
      dim('在「'+place(to)+'」的「设置 → Mesh 助手」里管理自动评审权限。')
  }
- function jobCard318(job,cancel,to){
+ function jobCard318(job,cancel,to,retry,browse){
    const card=el('article','grant318');
-   const top=bar(el('b','',job.alias+' → '+job.site),messageTime316(job.at));
-   const state=el('div','phase318',job.label);
+   const top=bar(el('b','',job.alias+(job.continuous?' ↔ ':' → ')+job.site),messageTime316(job.at));
+   const state=el('div','phase318',(job.continuous?'第 '+job.round+' 轮 · ':'')+job.label);
    state.setAttribute('role','status');
    card.append(top,state);
+   if(job.continuous&&!job.done){
+     const stop=btn('停止持续评审',()=>cancel(job.id),'link');
+     card.append(el('div','loop319',dim((job.completed?'已完成 '+job.completed+' 轮':'持续评审中')+' · 叫停后研究继续'),stop))
+   }
    if(job.detail)card.append(dim(job.detail));
    if(job.receipt)card.append(dim(job.receipt));
    if(job.files){
-     const count=job.files+' 份成果'+(job.checked?' · 已核验':'');
+     const count=job.files+' 份成果'+(job.checked?' · 回执已核验':'');
      if(job.names?.length)card.append(el('details','',el('summary','',count),plain(job.names.join('\n'))));
      else card.append(dim(count))
    }
    for(const [title,text] of [['评审意见',job.review],['Codex 后续进展',job.result]])if(text)
      card.append(el('details','',el('summary','',title),plain(text)));
+   if(job.history?.length){
+     const history=el('section','history319');
+     for(const h of job.records319?job.history.slice(0,1):job.history){
+       const title='第 '+h.round+' 轮 · '+h.files+' 份成果'+(h.checked?' · 回执已核验':'');
+       const detail=el('details','',el('summary','',title),messageTime316(h.at));
+       if(h.result)detail.append(el('b','','Codex 跟进'),plain(h.result));
+       if(h.review)detail.append(el('b','',job.site+' 意见摘录'),plain(h.review));
+       history.append(detail)
+     }
+     card.append(history)
+   }
    const actions=el('div','shortcuts317');
+   if(job.retry319)actions.append(btn(job.retry319.recheck?'重发本批并复核':job.retry319.read?'重新收件':'重新核对草稿',()=>retry(job.id,job.retry319),'primary'));
+   if(job.records319)actions.append(btn(job.continuous?'查看逐轮记录':'查看完整记录',()=>browse(job),'link'));
    if(job.cid)actions.append(btn('查看原对话',async()=>{
      const t=getThread(to,job.cid)||(to&&await fetch392({peer392:to,key:job.key,cid:job.cid}));
      if(!t)throw Error('NOT_FOUND');
@@ -144,25 +173,85 @@ const pilot317=(()=>{
      const target=parseWeb(job.url);
      if(target.existing&&target.site===job.site)actions.append(btn('查看官网对话',()=>launch(target),'link'))
    }catch{}
-   if(!job.done)actions.append(btn('停止交接',()=>cancel(job.id),'link'));
+   if(!job.done&&!job.continuous)actions.append(btn('停止交接',()=>cancel(job.id),'link'));
    if(actions.childElementCount)card.append(actions);
    return card
  }
  function reviews318(host,to,initial){
-   const list=el('div','choose317'),note=dim('');
-   host.replaceChildren(dim(place(to)+' · 自动评审'),list,note,grantLink318(to));
-   let timer,version=0;
+   const list=el('div','choose317'),note=dim(''),archive=div();
+   archive.hidden=true;
+   host.replaceChildren(dim(place(to)+' · 自动评审'),list,archive,note,grantLink318(to));
+   let timer,version=0,recordId='',page=0;
    const current=v=>v===version&&host.isConnected;
+   function exitRecord(){
+     page++;recordId='';archive.hidden=true;archive.replaceChildren();list.hidden=false
+   }
+   async function browse(job,num=job.records319){
+     const token=++page,valid=()=>token===page&&host.isConnected;
+     recordId=job.id;list.hidden=true;archive.hidden=false;
+     const back=btn('返回进度',()=>{exitRecord();load();host.scrollIntoView({block:'nearest'})},'link');
+     const card=el('article','grant318 record319');
+     archive.replaceChildren(el('div','loop319',back,el('b','',job.alias+' · '+job.site)),card);
+     const prev=btn('上一轮',()=>browse(job,num-1),'link'),next=btn('下一轮',()=>browse(job,num+1),'link');
+     prev.disabled=num<=1;next.disabled=num>=job.records319;
+     const position=el('b','phase318','第 '+num+' 轮');
+     if(job.records319>1)card.append(bar(prev,position,next));else card.append(position);
+     if(job.records319>6){
+       const jump=input('轮次');jump.inputMode='numeric';jump.setAttribute('aria-label','输入轮次');
+       const go=btn('跳转',()=>{
+         const n=Number(jump.value);
+         if(Number.isSafeInteger(n)&&n>0&&n<=job.records319)return browse(job,n);
+         tip('请输入 1 到 '+job.records319+' 之间的轮次')
+       },'link');
+       jump.onkeydown=e=>{if(e.key==='Enter')go.click()};
+       card.append(bar(dim('共 '+job.records319+' 轮'),jump,go))
+     }
+     const body=el('section','choose317',dim('正在读取记录…'));
+     card.append(body);
+     archive.scrollIntoView({block:'nearest'});
+     const read=offset=>dispatch318(to,'round',{id:job.id,round:num,offset});
+     try{
+       const r=await read(0);
+       if(!valid())return;
+       const files=el('details','map319');
+       if(r.files.length){
+         const names=Object.keys(r.attachments);
+         files.append(el('summary','',r.files.length+' 份原件'+(names.length?' → '+names.length+' 个附件':'')));
+         if(names.length)files.append(dim('已发附件 · '+names.join('、')));
+         for(const f of r.files)files.append(el('div','entry319',el('span','',f.path),dim('→ '+f.attachment)))
+       }else files.append(el('summary','','原件清单'),plain(r.names.join('\n')));
+       body.replaceChildren(messageTime316(r.at)||'',files);
+       if(r.result)body.append(el('div','',el('b','','Codex 跟进'),plain(r.result)));
+       const answer=div();
+       body.append(el('div','',el('b','',job.site+(r.complete?' 评审意见':' 意见摘录')),answer));
+       let text=r.review,more=r.more;
+       const draw=()=>answer.replaceChildren(answer317(text));
+       draw();
+       if(more){
+         const expand=btn('继续读',async()=>{
+           const part=await read(more);
+           if(!valid())return;
+           if(!part.complete)throw Error('STALE');
+           text+=part.review;more=part.more;draw();
+           if(!more)expand.remove()
+         },'link');
+         body.append(expand)
+       }
+     }catch(e){
+       if(valid())body.replaceChildren(dim('暂时无法读取这轮记录。'+reason(e)),btn('重试',()=>browse(job,num),'link'))
+     }
+   }
    function paint(jobs){
      const rows=initial?jobs.filter(j=>j.id===initial.id):jobs;
+     if(recordId&&!rows.some(j=>j.id===recordId))exitRecord();
      const cards=rows.map(job=>{
        const key=JSON.stringify(job);
        const old=[...list.children].find(node=>node.jobId===job.id);
        if(old?.snapshot===key)return old;
-       const card=jobCard318(job,id=>load('cancel',{id}),to);
+       const card=jobCard318(job,id=>load('cancel',{id}),to,(id,{row,rev,recheck})=>load(recheck?'recheck':'retry',{id,row,rev}),browse);
        card.jobId=job.id;card.snapshot=key;
-       const expanded=[...(old?.querySelectorAll('details')||[])].map(v=>v.open);
-       card.querySelectorAll('details').forEach((v,i)=>v.open=!!expanded[i]);
+       const expanded=new Set([...(old?.querySelectorAll('details[open]')||[])].map(v=>v.firstElementChild.textContent));
+       card.querySelectorAll('details').forEach(v=>v.open=expanded.has(v.firstElementChild.textContent));
        return card
      });
      if(!cards.length)list.replaceChildren(dim(initial?'当前设备看不到这次交接。':'还没有自动评审记录。'));
@@ -182,11 +271,11 @@ const pilot317=(()=>{
      }catch(e){
        if(!current(v))return;
        note.textContent=(action==='cancel'?'未确认停止。':'暂时无法更新进度。')+reason(e);
-       if(['REVOKED','EXPIRED','NO_PAIR'].includes(e.message))list.replaceChildren();
+       if(['REVOKED','EXPIRED','NO_PAIR'].includes(e.message)){exitRecord();list.replaceChildren()}
        else timer=setTimeout(()=>load(),10000)
      }
    }
-   clean.push(()=>{version++;clearTimeout(timer)});
+   clean.push(()=>{page++;version++;clearTimeout(timer)});
    if(initial)paint([initial]);
    else{note.textContent='正在读取评审进度…';load()}
  }
@@ -459,6 +548,11 @@ const pilot317=(()=>{
  }
 
  async function run(host,a,text,selected,to){
+   if(a.action==='summarize'&&selected&&!a.target&&!a.device){
+     const t=getThread(selected.id,selected.cid);
+     if(!t)throw Error('REVOKED');
+     if(t.chat&&(!a.agent||a.agent===app(t)))return brief(host,t,to,text)
+   }
    if(a.action==='help'){host.replaceChildren(answer317(a.answer||'可以试试「看看哪些任务还在跑」。'));return}
    if(a.action==='new'){await index36();if(host.isConnected)newChat(host,a);return}
    if(a.action==='usage'){host.replaceChildren(btn('查看各助手用量',()=>usage313(to),'primary'));return}
@@ -562,6 +656,13 @@ const pilot317=(()=>{
        if(!text){box.focus();return}
        if(/\b(?:sk-[\w-]{12,}|gh[pousr]_[\w-]{16,}|bearer\s+[\w.=-]+)/i.test(text)){info.textContent=reason(Error('GPT_SECRET'));return}
        const cid=selected&&selected.id===to&&getThread(to,selected.cid)?selected.cid:'';
+       // The selected thread is already resolved. Avoid both the directory
+       // refresh and the paid, non-deterministic planning call for this intent.
+       if(selected&&/^(?:请|帮我|请帮我)?(?:总结|概括|归纳)(?:一下)?(?:这段|当前|本段|这个)(?:对话|聊天|会话)?(?:的)?(?:最新)?(?:进展|内容|情况)?[。！!]*$/.test(text.replace(/\s/g,''))){
+         refreshPanel=null;info.textContent='';
+         const pane=div();results.replaceChildren(pane);
+         return run(pane,{action:'summarize'},text,selected,to)
+       }
        // Keep the same request ID when a slow link loses the acknowledgement.
        const last=attempts318.get(draftKey);
        const nonce=last&&last.to===to&&last.cid===cid&&last.text===text?last.nonce:opaque();
@@ -572,13 +673,15 @@ const pilot317=(()=>{
          if(!results.isConnected||to!==picker.value)return;
          if(attempts318.get(draftKey)?.nonce===nonce)attempts318.delete(draftKey);
          if(!out.note318&&box.value.trim()===text)drafts317.delete(draftKey);
-         info.textContent=out.model+' · '+out.tokens+' tokens';
+         info.textContent=out.tokens?out.model+' · '+out.tokens+' tokens':'';
          const pane=div();results.replaceChildren(pane);
          if(out.dispatch318){
            if(box.value.trim()===text)box.value='';
            reviews318(pane,to,out.dispatch318)
+         }else if(out.note318){
+           results.prepend(el('div','notice318',dim(out.note318)));
+           reviews318(pane,to)
          }else{
-           if(out.note318)results.prepend(el('div','notice318',dim(out.note318),grantLink318(to)));
            await run(pane,out.plan,text,selected,to)
          }
          if(pane.isConnected)(out.note318?results.firstElementChild:pane).scrollIntoView({block:'nearest'})
@@ -587,7 +690,7 @@ const pilot317=(()=>{
      },'primary');
      controls.append(go);
      box.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();go.click()}};
-     if(list.length)area.append(box,controls,dim('GPT 只接收你输入的指令。已授权的评审会自动送交成果并带回意见。'));
+     if(list.length)area.append(box,controls,dim('可按授权送审一轮，或持续到你叫停。说「停止持续评审」会保留原研究。'));
      else area.append(dim(privateLocal()?'在这台电脑配置 OpenAI API 后，就可以直接说想做什么。':'没有可用的 GPT 连接。请让配置了 API 的电脑保持在线。'));
      const local=(action,prompt='')=>async()=>{
        if(go.disabled)return;

@@ -1,6 +1,6 @@
 # Mesh · 官网执行
 
-这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.15.3**，与 Mesh 3.18.0 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
+这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.19.0**，与 Mesh 3.19.0 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
 
 ## 接入一段对话
 
@@ -11,6 +11,8 @@
 5. 需要自动提交时，在「设置 → 官网发送权限」选择允许使用的路线和范围。手机要读历史，执行电脑还需在「设备」中给对应的本人设备开启官网阅读。
 
 ## 它做什么
+
+「问 Mesh」的自动评审会在原网页收发。Gemini 标签页在后台时，有时附件已进入上传栏，但浏览器暂停绘制文件名。扩展会核对本次文件内容、空白附件栏、同一份未被改动的草稿和上传状态。只有工作台标明可独立核对的评审包，才能使用这条后台路径。网页回件仍须通过本轮材料核对。普通用户草稿、已有附件和上传报错不走这条路径。浏览器退出后需重新打开原个人资料。
 
 | 模块 | 工作 |
 | --- | --- |

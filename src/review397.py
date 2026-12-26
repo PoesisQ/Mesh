@@ -47,6 +47,9 @@ def make_plan(auto,a):
               and not plan.get('reviewOnly399'),'INVALID')
         check(cfg.get('rev')==c['rev'],'STALE')
         plan['dispatch318']=True
+        if cfg.get('seal319'):
+            plan['seal319']=cfg['seal319']
+            plan['edition319']=cfg.get('edition319',0)
     elif plan['includeLast']:
         if cid in n.locks:plan['wait']=n.locks[cid]
         else:
@@ -223,12 +226,20 @@ def submit399(auto,row,r,key,files,prompt,meta):
 def recover_receipt(auto,row,r):
     # Check the same uploaded batch once more without re-sending unrelated inputs.
     j=auto.jobs
-    check(not row.get('recheck399'),'REVIEW_UNREAD399')
+    check(not row.get('recheck399') or
+          (row.get('allowRecheck319') and row['review397'].get('dispatch318')),'REVIEW_UNREAD399')
     key=sha(encode(['recheck399',row['id']]))[:32]
     meta={k:row[k] for k in ('batch399','evidence399') if k in row}
     meta['recheck399']=True
     files=j.parts(row,'out')
-    prompt='上一条没有核对完整。请重新独立读取本次附件，给出完整答复，下面是原要求。\n'+row['prompt']
+    prefix='上一条没有核对完整。请重新独立读取本次附件，给出完整答复，下面是原要求。\n'
+    if row.get('recheck399'):
+        # A distinct visible request, without nesting earlier instructions.
+        prior=row['prompt'].partition('\n')[2]
+        prefix='第 '+str(row.get('attempt319',1)+1)+' 次补核。请重新读取本次附件，按下文完整核对。\n'
+    else:prior=row['prompt']
+    meta['attempt319']=row.get('attempt319',0)+1
+    prompt=prefix+prior
     if row.get('batch399'):
         pairs=webjobs.verified(files)
         missing=[(name,b,code) for (name,b),code in zip(pairs,row['batch399']['marks']) if code.lower() not in answer(j,row).lower()]
@@ -304,11 +315,18 @@ def run(auto,row,r):
             pack=package_turn(auto,row,cfg,c,0,initial=True)
             if not pack:return
             files=clean_summary3102(files,row.get('manifestOnly3102',False))
-            more,info,groups=evidence399.package(0,*pack,site=row['site'],room=10-len(files))
+            edition=0
+            round_key=''
+            if once and cfg.get('seal319'):
+                import continuity319
+                check(cfg['seal319']==continuity319.seal(*pack),'STALE')
+                edition=cfg['edition319']
+                if edition:round_key=row['root397']
+            more,info,groups=evidence399.package(edition,*pack,site=row['site'],room=10-len(files),round_key=round_key)
             files+=more
-            prompt=row['original397']+evidence399.request(0,info)
+            prompt=row['original397']+evidence399.request(edition,info)
             if not cfg.get('reviewOnly399'):prompt=question(prompt,once)
-            files,prompt,meta=stage399(j,row['id'],0,files,prompt,info,groups,pack)
+            files,prompt,meta=stage399(j,row['id'],edition,files,prompt,info,groups,pack)
             update.update(prompt=prompt,**meta)
             check(len(update['prompt'])<=128000,'TEXT')
         webjobs.verified(files)

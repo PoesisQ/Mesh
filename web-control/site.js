@@ -288,6 +288,100 @@ async function page32(op,p){
    return p.items.every(f=>fileCards.some(el=>[el.title,el.getAttribute('aria-label'),el.innerText].some(s=>s?.includes(f.name))));
  }
  const sendButton=root=>all('button',root).filter(b=>/^(Send|Send prompt|Send message|提交|发送|发送提示|发送消息)$/i.test(b.getAttribute('aria-label')||b.innerText.trim()));
+ // Some Gemini drafts keep the question while dropping *all* files. Only
+ // re-stage the same verified bytes, never a message with a send baseline.
+ const recoverKey='restage319.'+p.id;
+ const cleanTray=(box,field,staging=false)=>{
+   if(p.site!=='Gemini'||!p.id||!p.items?.length||p.phase!=='ready'||p.baseline||
+      !p.prompt||text(field)!==normal(p.prompt)||
+      !field.isConnected||!box.contains(field)||!box.querySelector('uploader'))return false;
+   const trays=box.querySelectorAll('.attachment-preview-wrapper');
+   const fresh=trays.length===0&&box.querySelector('.simplified-file-uploader')&&!box.querySelector('[class*=attachment],[class*=preview]');
+   if(box.querySelector('.with-file-preview')||box.matches('.with-file-preview')||
+     !fresh&&(trays.length!==1||trays[0].childElementCount||trays[0].textContent.trim())||
+     chips(box).length||box.querySelector('[role=progressbar],[aria-busy=true],.file-preview,[data-testid*=attachment-item],.file-chip,.attachment-chip')||
+     field.querySelector('img,[contenteditable=false]')||
+     [...box.querySelectorAll('input[type=file]')].some(x=>x.files?.length)||
+     [...box.querySelectorAll('[aria-label]')].some(x=>/^(close\s|remove\s|edit image|关闭\s|移除|删除附件|编辑图[像片])/i.test(x.getAttribute('aria-label').trim())))return false;
+   const pr=normal(p.prompt).replace(/\s+/g,' ');
+   return !all('user-query,[data-message-author-role=user]').some(x=>normal(x.innerText).replace(/\s+/g,' ').includes(pr))
+      &&(staging||sendButton(box).length===1&&enabled(sendButton(box)[0]))
+ };
+ async function draftKey319(){
+   const raw=new TextEncoder().encode(JSON.stringify([p.url,p.prompt,p.items]));
+   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',raw))].map(v=>v.toString(16).padStart(2,'0')).join('')
+ }
+ // A background Gemini tab can suspend rendering indefinitely. The form
+ // then changes to with-file-preview but its preview template never paints.
+ // Only evidence packages (independent, in-file challenges) can use this
+ // path. Do not confuse a suspended preview with an empty upload tray.
+ const sealedReview=()=>p.site==='Gemini'&&p.id&&p.phase==='ready'&&!p.new397&&
+   p.items?.length>0&&p.items.length<=10&&p.proof319===true&&
+   p.items.every(x=>/^R\d+-(?:Report|Methods|Evidence|File-\d+|Tables-\d+)\.[a-z0-9]+$/i.test(x.name));
+ function pendingTray(box){
+   const tray=box.querySelector('.attachment-preview-wrapper');
+   return document.hidden&&box.querySelector('.with-file-preview')&&tray&&!tray.childElementCount&&
+     !tray.textContent.trim()&&!chips(box).length&&!box.querySelector('[role=progressbar],[aria-busy=true]')&&
+     ![...box.querySelectorAll('[aria-label]')].some(x=>/^(close\s|remove\s|edit image|关闭\s|移除|删除附件|编辑图[像片])/i.test(x.getAttribute('aria-label').trim()))&&tray
+ }
+ function trace319(box,field,digest){
+   const traces=globalThis.meshPackages319??=new Map();
+   traces.get(p.id)?.release();
+   const record={box,field,digest,at:Date.now(),sealed:false};
+   const edits=event=>{if(event.isTrusted)record.edited=true};
+   const events=['drop','paste','input','keydown','pointerdown'];
+   for(const type of events)box.addEventListener(type,edits,true);
+   const warnings=new MutationObserver(()=>{
+     if(all('mat-snack-bar-container,[role=alert],[class*=snack],[class*=toast]').some(n=>
+       !n.closest('model-response,user-query')&&/not be uploaded|limit|fail|error|try again|failed|出错|失败|上限|无法|超出|重试|最多上传/i.test(n.innerText)))record.failed=true
+   });
+   warnings.observe(document.body,{subtree:true,childList:true});
+   const expiry=setTimeout(()=>record.release(),600000);
+   record.release=()=>{
+      clearTimeout(expiry);warnings.disconnect();
+      for(const type of events)box.removeEventListener(type,edits,true);
+      if(traces.get(p.id)===record)traces.delete(p.id)
+   };
+   traces.set(p.id,record);
+   return record
+ }
+ async function deferred319(box,field){
+   if(!sealedReview()||!pendingTray(box)||!['send','verify'].includes(op)||
+      globalThis.meshUpload397?.get(p.id)!==JSON.stringify(p.items))return false;
+   const hash=await draftKey319();
+   const record=globalThis.meshPackages319?.get(p.id);
+   if(!record||record.edited||record.failed||record.box!==box||record.field!==field||record.digest!==hash||
+      field!==editor()||!field.isConnected||text(field)!==normal(p.prompt))return false;
+   const tray=pendingTray(box),go=sendButton(box);
+   if(!tray||go.length!==1||!enabled(go[0]))return false;
+   if(op==='send')return !!p.baseline&&record.sealed&&record.tray===tray&&record.button===go[0];
+   if(p.baseline)return false;
+   if(record.tray!==tray||record.button!==go[0]){
+     Object.assign(record,{tray,button:go[0],at:Date.now(),sealed:false});
+     return false
+   }
+   if(Date.now()-record.at<9000)return false;
+   record.sealed=true;
+   return true
+ }
+ async function recoverTray(box,field){
+   if(op!=='verify'||p.stageKey!=='prepared.'+p.id||!globalThis.chrome?.storage?.local||!cleanTray(box,field)||
+      globalThis.meshUpload397?.get(p.id)!==JSON.stringify(p.items))return;
+   const state=await chrome.storage.local.get([p.stageKey,recoverKey]);
+   if(!state[p.stageKey]||state[recoverKey]||p.items.length>10||p.new397||
+      p.items.some(f=>/\.(csv|tsv)$/i.test(f.name)))return;
+   const observations=globalThis.meshEmpty319??=new Map(),initial=observations.get(p.id);
+   if(!initial||initial.field!==field||initial.box!==box||initial.rev!==p.rev){
+     observations.set(p.id,{field,box,rev:p.rev,at:Date.now()});return
+   }
+   if(Date.now()-initial.at<12500)return;
+   const digest=await draftKey319();
+   same();if(!cleanTray(box,field)||field!==editor())return;
+   await chrome.storage.local.set({[recoverKey]:digest});
+   await chrome.storage.local.remove(p.stageKey);
+   observations.delete(p.id);
+   throw Error('官网保留了问题，但附件栏为空。等待重新附加原件。')
+ }
  const attachmentInputs=(box,n)=>{
    const accepts=x=>{
      if(!x.accept||x.accept==='*/*'||x.accept==='*')return true;
@@ -595,6 +689,13 @@ async function page32(op,p){
    ok(!el.disabled&&el.getAttribute('aria-disabled')!=='true','官网输入框暂时不可用。');
    const prior=text(el);
    const queue=chips(form);
+   const restored=op==='prepare'&&p.site==='Gemini'&&p.stageKey&&globalThis.chrome?.storage?.local&&
+     (await chrome.storage.local.get(recoverKey))[recoverKey];
+   if(restored)ok(restored===await draftKey319()&&cleanTray(form,el),'草稿或附件已有变化，已保留原内容。');
+   if(op==='prepare'&&p.site==='Gemini'&&!complete(form)){
+     ok(!form.matches('.with-file-preview')&&!form.querySelector('.with-file-preview')&&
+        !form.querySelector('.attachment-preview-wrapper')?.childElementCount,'官网已有附件，已保留草稿。')
+   }
 
 
    // A covered window can accept attachments. Verify the rendered files before sending.
@@ -604,8 +705,8 @@ async function page32(op,p){
      let input,dt,picked=false;
      if(p.items.length){
         const inp=attachmentInputs(form,p.items.length);
-        input=inp.length===1?inp[0]:null;
-        if(!input&&p.site==='Gemini'&&form.querySelector('uploader')&&form.querySelector('.attachment-preview-wrapper')?.childElementCount===0){
+        input=!restored&&inp.length===1?inp[0]:null;
+        if(!restored&&!input&&p.site==='Gemini'&&form.querySelector('uploader')&&form.querySelector('.attachment-preview-wrapper')?.childElementCount===0){
           const menuButton=all('button',form).find(x=>match(x,/Upload & tools|上传和工具|上传与工具/i));
           if(menuButton){
             if(menuButton.getAttribute('aria-expanded')!=='true')click(menuButton);
@@ -661,6 +762,12 @@ async function page32(op,p){
      if(dt&&p.id&&globalThis.chrome?.storage?.local){
        const key='prepared.'+p.id;
        ok(!(await chrome.storage.local.get(key))[key],'已选择过这批文件，请先检查原网页。');
+       if(restored)ok(cleanTray(form,el)&&el===editor(),'附件栏已有变化，已保留原内容。');
+       if(sealedReview()&&cleanTray(form,el,true)){
+         const digest=await draftKey319();
+         same();ok(editor()===el&&cleanTray(form,el,true),'附件栏已有变化，已保留原内容。');
+         trace319(form,el,digest)
+       }
        await chrome.storage.local.set({[key]:true});same();
        (globalThis.meshUpload397??=new Map()).set(p.id,JSON.stringify(p.items))
      }
@@ -690,7 +797,8 @@ async function page32(op,p){
    await delay(220);same();const field=editor(),box=wrap(field);
    ok(text(field)===normal(p.prompt),'输入框内容已变。请回网页核对原文。');
    const loading=all('[role=progressbar],[aria-busy=true]',box);
-   if(!complete(box)||loading.length){
+   if(loading.length||!complete(box)&&!await deferred319(box,field)){
+     if(!loading.length)await recoverTray(box,field);
      if(op==='verify'&&!loading.length&&!complete(box)&&!chips(box).length)throw Error('没有识别到本轮附件。请检查官网是否支持这种文件。');
      throw Error('上传未完成，请稍后查看（'+chips(box).length+'/'+p.items.length+'）')
    }
@@ -699,6 +807,9 @@ async function page32(op,p){
    if(p.model&&p.site==='ChatGPT')ok(currentGpt(),'模型或思考强度发生改变。');
    if(op!=='send')return {ok:true,...receipt()};
    same();touched=true;go.click();globalThis.meshImages399?.delete(p.id);
+   globalThis.meshEmpty319?.delete(p.id);globalThis.meshUpload397?.delete(p.id);
+   globalThis.meshPackages319?.get(p.id)?.release();
+   if(p.id&&globalThis.chrome?.storage?.local)chrome.storage.local.remove(recoverKey).catch(()=>{});
    if(p.new397)return {ok:true,outcome:'unknown',...receipt()};
    await until(()=>!text(editor())&&!chips(wrap(editor())).length,'发送结果未知，请核对原对话。',40);
    return {ok:true,outcome:'submitted',...receipt()}

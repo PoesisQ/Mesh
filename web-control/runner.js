@@ -174,7 +174,7 @@ async function run(job,token){
      let files=[];
      const stageKey='prepared.'+job.id;
      const attempted=job.items.length&&await stored(stageKey);
-     if(job.items.length&&job.site==='Gemini'){
+     if(job.items.length&&job.site==='Gemini'&&!job.proof319){
        const current=await chrome.tabs.get(tab);
        if(!current.active)await chrome.tabs.update(tab,{active:true});
        if((await page(tab,'visibility35',job)).hidden){
@@ -204,7 +204,7 @@ async function run(job,token){
        }
        catch(e){
          if(i>270||!/上传未完成|等官网就绪|上传还没结束|没有识别到本轮附件/.test(e.message)||i>=35&&/没有识别到本轮附件/.test(e.message))throw e;
-         await sleep(1000);if(i%6===0)await guard('等附件上传')
+         await sleep(1000);if(i%6===0)await guard(job.proof319?'核对本轮文件':'等附件上传')
        }
      }
      await guard('核对原对话');
@@ -364,7 +364,7 @@ async function inspect311(job){
    }
    if(!first?.messages?.length)return {problem:first?.problem||'EMPTY311'};
    const samples=[first.meta];let combined=first.messages,partial=first.more;
-   if(created&&deep&&!first.busy){
+   if(created&&deep&&!job.fresh319&&!first.busy){
      let stalled=0,at=-1;
      for(let i=0;i<84;i++){
        const check=await chrome.tabs.get(created.id);
@@ -410,7 +410,7 @@ async function performRead311(job){
 async function pump(){
  if(checking)return;checking=true;
  try{
-   const job=await rpc('poll',{build:31502,sites311:await sites311(),reading311:[...reading311],busy:[...busy.keys()]});
+   const job=await rpc('poll',{build:31900,sites311:await sites311(),reading311:[...reading311],busy:[...busy.keys()]});
    if(job?.op==='read311')void performRead311(job);
    else if(job?.op==='options396'){
      let value;

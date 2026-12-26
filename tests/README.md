@@ -1,5 +1,11 @@
 # 验证记录与复验方法
 
+## 3.19.0 持续评审
+
+运行 `python -m unittest discover -s tests -p test_continuity319.py` 检查轮次、手机权限、丢包重试和停止。运行 `python tests/operator317_ui.py --dispatch-only` 用浏览器检查配对后的操作。两项都使用独立测试数据。
+
+[avd319.py](avd319.py) 用签名 APK 和临时电脑复验配对、从第一轮自动刷新到第二轮、回看记录和从手机停止。按下文准备一次性 Android 模拟器，设置 `MESH_DISPOSABLE_AVD=yes`。脚本会清空该模拟器的 Mesh 数据。回件和跟进使用合成数据，不会触发现有对话或模型调用。
+
 ## 3.17.1 长回合恢复
 
 运行 `python -m unittest discover -s tests -p test_progress316.py`。覆盖应用重启后补齐较早操作、并发追加、分段写入、同一次任务的后续回合、切换任务、文件替换和缺失起点。没有可靠起点时只显示近期统计。
@@ -10,7 +16,9 @@
 
 ## 3.16.3 长任务同步、设备权限和空闲更新
 
-使用 `python tests/pair3163.py dist/Mesh-3.18.0/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
+使用 `python tests/pair3163.py dist/Mesh-3.19.0/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
+
+持续评审的回归用例在 [test_continuity319.py](test_continuity319.py)，覆盖连续十二轮、每轮重启、重复提交和停止、权限收回、草稿与已发消息分流、回复漏读后的补核。[tray319.py](tray319.py) 用 Playwright 和 Edge 在本地构造 Gemini 上传栏的不同状态，检查后台页面、用户编辑和上传错误。两组都不调用真实模型。现场验收还要逐轮比对原件、官网回复、核对依据、原 Codex 跟进记录和下一轮是否自行启动。
 
 `test_live3163.py` 用两个独立目录和两套设备密钥测试实际加密收发。刻意漏掉一次进展、倒序送达、清空接收基准和撤销共享，验证下一次同步能补齐且不能越权。另测大日志起始时间、操作脱敏、付费模型和官网权限、访客、撤权、预约及取消更新。
 
@@ -52,7 +60,7 @@ Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤�
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.18.0/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.19.0/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
@@ -68,7 +76,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.18.0.exe $bin
+& $py -B tests/download.py dist/Mesh-3.19.0.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -79,7 +87,7 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.18.0.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.19.0.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
@@ -109,7 +117,7 @@ try {
 
 使用 Node 24 运行 `node tests/releases.mjs`。测试在内存数据库中执行，验证旧版保留、下载中切换、缺件、内容不符、签名错误、降级及自建回退。加 `--release` 检查本地 `dist/github`，加 `--github` 则从公开 GitHub 发行页下载正式包并验证重组结果。
 
-用 `python tests/check_updates.py --version 3.18.0` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
+用 `python tests/check_updates.py --version 3.19.0` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
 
 ## 改动后的最小复测
 

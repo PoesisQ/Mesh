@@ -38,6 +38,18 @@ class Files(unittest.TestCase):
   fs,info,groups=ev.package(2,m,data)
   self.assertIn(raw,dict(webjobs.verified(fs))['R2-Evidence.md'])
   self.assertEqual(info['probe']['selection'],1)
+ def test_probe_names_the_evidence_section_not_a_table_local_index(self):
+  self.m['files'].append('regions.csv')
+  (self.d/'regions.csv').write_bytes(b'zone,n\nx,3\n')
+  self.m['slices']=[dict(source=n,where={k:'x'}) for n,k in
+                    [('regions.csv','zone'),('data.csv','col1'),('regions.csv','zone')]]
+  fs,info,_=ev.package(2,*self.collect())
+  text=dict(webjobs.verified(fs))['R2-Evidence.md'].decode()
+  q=ev.request(2,info)
+  self.assertIn('片段 S2 · data.csv',q)
+  self.assertIn('## 片段 S2 · data.csv',text)
+  self.assertIn('## 片段 S3 · regions.csv',text)
+  self.assertNotIn(info['probe']['value'],q)
  def test_bad_filter(self):
   for name,where in [('data.csv',dict(col1='unknown')),('file.csv',dict(col1='x')),('data.csv',dict(wrong='x'))]:
    self.m['slices']=[dict(source=name,where=where)]

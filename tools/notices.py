@@ -11,7 +11,7 @@ def main(output):
     add("Python " + sys.version.split()[0], Path(sys.base_prefix) / "LICENSE.txt")
     for name in ("aiohttp aiohappyeyeballs aiosignal attrs cffi cryptography frozenlist "
                  "h11 idna multidict pillow propcache pycparser segno typing-extensions "
-                 "wsproto yarl pyinstaller").split():
+                 "wsproto yarl zstandard pyinstaller").split():
         package = distribution(name)
         texts = [x for x in package.files if x.name.upper().startswith(("LICENSE", "COPYING"))
                  and x.suffix not in (".py", ".pyc")]
@@ -19,6 +19,7 @@ def main(output):
             raise ValueError("Missing notice for " + name)
         for x in texts:
             add(f"{name} {package.version} / {x.name}", package.locate_file(x))
+    add("Zstandard library", root / "tools" / "Zstd-LICENSE.txt")
     for file in ("dmsans", "notosanssc", "katex3111", "highlight3151", "pdf311", "markdown39"):
         add(file, root / "src" / "web" / (file + ".txt"))
     Path(output).write_text("\n\n".join(notices), encoding="utf-8")
