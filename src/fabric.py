@@ -192,8 +192,12 @@ class Edge(Desk):
             import pilot317
             packet['catalog']['operator317']=dict(ready=self.core.operator317.available(True))
             teams=getattr(self.core,'teams320',None)
-            if teams and not teams.damaged and teams.prefs['remote'] and self.core.operator317.cfg.get('share',True):
-                packet['catalog']['operator317']['team320']=True
+            if teams:
+                op=packet['catalog']['operator317']
+                if teams.damaged:op['teamIssue320']='TEAM_STORAGE'
+                elif not self.core.operator317.cfg.get('share',True):op['teamIssue320']='TEAM_SHARE_OFF'
+                elif not teams.prefs['remote']:op['teamIssue320']='TEAM_GROUP_OFF'
+                else:op['team320']=True
             packet['catalog']['resume317']=pilot317.resume(self.core,self)
         packet['catalog']['pages310']=True
         if self.errors398:
@@ -205,7 +209,7 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.20.0')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.20.1')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)
@@ -260,6 +264,7 @@ class Edge(Desk):
         super().receive_one(r,rr)
 class Contact:
     def __init__(self,node,pub,name,boot):
+        self.needs_snapshot=False
         self.node=node;self.pub=pub;self.name=name;self.boot=boot;self.form='desktop'
         self.session=uid();self.inv={'until':(1<<53)-1}
         self.state='confirm';self.last=0;self.high=0;self.seq=0;self.sent=0
@@ -310,6 +315,7 @@ class Contact:
                outbox=outgoing,acks=sorted(a.acked)[-512:],seen=list(a.seen),until320=dict(a.until320),
                received={k:v for k,v in a.received.items() if k not in a.reads392})
     def clear(self):
+        self.needs_snapshot=False
         if self.trusted:
             library392.clear(self.edge)
             self.saved().update(models={},daily=0,permanent=False,until=0,lastCatalog={})
@@ -417,11 +423,17 @@ class Contact:
             compact=dict(dsh312=cat.get("dsh312",False),grant=cat['grant'],slices35=cat.get('slices35',False),maxTransfer=cat.get('maxTransfer',0),receive=cat.get('receive',False),turns=cat.get('turns',0),engines=cat['engines'],chats=[{k:v.get(k) for k in ('id','rev','title','provider','model','effort')} for v in cat['chats'] if v.get('access')=='write'])
             if self.saved().get('lastCatalog')!=compact:
                 self.saved()['lastCatalog']=compact;self.node.save()
+            # Only a complete accepted catalog from this peer is evidence
+            # of recovery. Announcements, duplicates and deltas are not.
+            if self.needs_snapshot:
+                self.needs_snapshot=False
+                self.node.changed(False)
 class Node(Desk):
     def __init__(self,root,*,lab=False,engine=run_turn):
         self.contacts={};self.wake=asyncio.Event();self.live=False;self.alone316=False;self.boot=uid()
         self.conf=None;self.worker=None;self.conn=None;self.runner=None;self.lan=None;self.hub=None
         self.error='';self.lastSend=0;self.lastAnn=0;self.recent={};self.lanDue=0
+        self.packet_info=dict(count=0,at=0,code='')
         self.oplock=asyncio.Lock();self.probing=False;self.panels={};self.advert=None;self.nearUntil=0;self.found={};self.disableAdb=None
         super().__init__(root,lab=lab,engine=engine)
         self.conf=self.data.get('network')
@@ -521,8 +533,10 @@ class Node(Desk):
     def snapshot(self):
         m=super().inspect()
         m['managed316']=bool(self.conf and self.conf.get('managed'))
+        pending=sum(1 for c in self.contacts.values() if c.needs_snapshot and c.ready)
         m.update(name=self.conf['name'] if self.conf else '我的电脑',kind=self.conf['kind'] if self.conf else '',
-                 live=self.live,fault=self.error,selfId=getattr(self,'pub',''),contacts=[c.state_view() for c in self.contacts.values()],
+                 live=self.live,fault=self.error or ('PACKET' if pending else ''),packetInfo320=dict(self.packet_info,pending=pending),
+                 selfId=getattr(self,'pub',''),contacts=[c.state_view() for c in self.contacts.values()],
                  route=self.data.get('route',[]),room=self.room[:8].upper() if self.conf and hasattr(self,'room') else '',
                  endpoint=self.conf.get('url','') if self.conf else '',pin=bool(self.conf and self.conf.get('pin')),usb=bool(self.disableAdb))
         return m
@@ -734,9 +748,20 @@ class Node(Desk):
             p=self.folder/('fm-'+self.room[:10]+'-'+self.pub+'-'+dest+'.bin')
             await asyncio.to_thread(replace_file,p,raw.encode('ascii'))
         else:await self.conn.send_str(to+'|'+raw)
+    def packet_failed(self,source,exc):
+        # Keep an in-memory counter, never the packet, sender or message.
+        self.packet_info.update(count=self.packet_info['count']+1,at=now(),code=safe_error(exc))
+        c=self.contacts.get(source)
+        if not c or not c.trusted or c.needs_snapshot:return
+        c.needs_snapshot=True
+        c.resync316=True
+        c.dirty=True
+        self.wake.set()
+        self.changed(False)
     async def receive_ws(self):
         async for msg in self.conn:
             if msg.type!=WSMsgType.TEXT:break
+            addr=None
             try:
                 if self.conf.get('managed') and msg.data.startswith('@'):
                     if msg.data in ('@wake','@alone'):
@@ -744,7 +769,7 @@ class Node(Desk):
                     continue
                 addr,raw=msg.data.split('|',1)
                 self.receive_frame(addr,raw)
-            except Exception:self.error='PACKET'
+            except Exception as exc:self.packet_failed(addr,exc)
     async def scan(self):
         def collect():
             out=[]
@@ -762,12 +787,12 @@ class Node(Desk):
                 raw=await asyncio.to_thread(read_small,path,1600 if path.name.endswith('-all.bin') else LIMIT)
                 self.receive_frame(src,raw.decode('ascii'))
                 self.recent[path]=stamp
-            except Exception:self.error='PACKET';self.recent[path]=stamp
+            except Exception as exc:self.packet_failed(src,exc);self.recent[path]=stamp
 
     async def loop(self):
         self.live=True;self.error='';self.lastAnn=0
         for c in self.contacts.values():
-            c.dirty=True;c.base316=None;c.resync316=bool(c.rx316)
+            c.dirty=True;c.base316=None;c.resync316=c.needs_snapshot or bool(c.rx316)
         self.changed()
         while True:
             self.wake.clear()

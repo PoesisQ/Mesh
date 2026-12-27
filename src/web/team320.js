@@ -7,6 +7,10 @@ const team320=(()=>{
  const error={TEAM_ALIAS:'换一个未被使用的组名。',TEAM_HOST:'请检查设备名称。',TEAM_TOPIC:'请输入课题。',
   TEAM_OCCUPIED:'这段对话已有评审在跑，原任务保持不变。',TEAM_PERMIT:'请在对应电脑上检查协作组权限。',TEAM_SCOPE:'这组只允许单轮或本机发起。',
   TEAM_REPEAT:'同一段对话只能加入一次。',TEAM_AMBIGUOUS:'有多个匹配的对话，请指定一个。',TEAM_UPGRADE:'这台电脑需要更新 Mesh。',TEAM_OFFLINE:'等这台电脑上线后再试。',
+  TEAM_PAIR:'对方还没开放助手。请在对方的「设备」里选这台电脑，查看「对话权限」。',
+  TEAM_SHARE_OFF:'请在对方的「Mesh 助手」里查看「允许我的其他设备使用」。',
+  TEAM_GROUP_OFF:'请在对方的「协作 → 协作组 → 权限」里查看是否允许其他设备参与。',
+  TEAM_STORAGE:'对方无法读出协作记录。原记录已保留。',
   TEAM_CHANGED:'成员有变化。请重新选择对话。',TEAM_UNAVAILABLE:'这台设备上暂时没有可用的助手或账号。',TEAM_MEMBERS:'至少需要两位成员。',TEAM_STORAGE:'协作记录读取失败。',
   TEAM_COUNT:'请输入正整数，或选择持续运行。',PRIVATE_FILE:'请去掉本机路径、密钥等敏感信息。'};
  const why=e=>error[e.message]||message(e);
@@ -36,11 +40,19 @@ const team320=(()=>{
    clean.push(()=>clearInterval(t))
  }
  function member(p,i,j){
-   const detail=p.step?.detail||(j.state==='stopped'?'已停止':j.state==='review'?'等待接力':'等待首稿');
-   const action=p.step?role[p.step.role]:'';
-   const note=p.step?.state==='done'?action+'已回 · '+when(p.step.at):detail;
+   const current=p.step?.round===j.round;
+   const returned=p.step?.state==='done';
+   let note=p.step?.detail||'等待首稿';
+   if(j.state==='stopped'&&(!current||!returned))note='已停止';
+   else if(j.state==='paused'&&(!current||(!returned&&p.step?.state!=='blocked')))note='已暂停';
+   else if(j.state==='review'&&!i){
+      const have=j.seats.slice(1).filter(r=>r.step?.round===j.round&&r.step.state==='done').length;
+      note='已收 '+have+' / '+(j.seats.length-1)+' 份意见'
+   }else if(j.state==='review'&&!current)note='等待接力';
+   else if(returned)note=role[p.step.role]+'已回 · '+when(p.step.at);
+   else if(current&&p.step.state==='waiting'&&p.step.at)note+=' · '+when(p.step.at);
    const m=el('div','teamMember320',reviewIcon(p.app),pair(p.app+' · '+p.device,(i?'评审':'主笔')+' · '+p.title),el('span','teamStatus320',note));
-   m.dataset.state=p.step?.state||'';
+   m.dataset.state=current?p.step.state:'';
    return m
  }
  function summary(j,to,refresh,full=false){
@@ -212,7 +224,24 @@ const team320=(()=>{
       const host=column(),alias=input('例如 论文精读'),topic=input('也可以在每次发起时再说','',true);
       alias.maxLength=60;topic.rows=2;topic.maxLength=3000;
       const members=column(),rows=[],note=dim('');
-      const devices=info.devices.map(z=>[z.host,z.name+(z.online?z.capable?'':' · 需要更新':' · 离线')]);
+      const deviceLabel=z=>z.name+(!z.online?' · 离线':z.capable?'':z.issue==='TEAM_UPGRADE'?' · 需要更新':
+        z.issue==='TEAM_PAIR'?' · 待授权':z.issue==='TEAM_STORAGE'?' · 暂不可用':' · 未开放协作');
+      const deviceOptions=()=>info.devices.map(z=>[z.host,deviceLabel(z)]);
+      let refresh=null;
+      async function refreshDevices(){
+        if(!refresh)refresh=send(to,'list').then(r=>{
+          info.devices=r.devices;
+          for(const {dev} of rows){
+            const selected=dev.value;
+            const old=dev.selectedOptions[0]?.textContent;
+            const options=deviceOptions();
+            if(!options.some(([id])=>id===selected))options.push([selected,old||'设备已移除']);
+            dev.replaceChildren(...options.map(([id,title])=>new Option(title,id)));
+            dev.value=selected
+          }
+        }).finally(()=>{refresh=null});
+        await refresh
+      }
       const mode=select([['parallel','一起评审'],['chain','依次接力']],'parallel'),hint=dim('');
       const [multi,allow]=check('允许多轮和持续协作',true),[remote,access]=check('允许我的设备使用这个组',true);
       const [file,share]=check('让主笔交付报告和原件',false);
@@ -226,7 +255,7 @@ const team320=(()=>{
         hint.textContent=mode.value==='chain'?'按上面的顺序传递。每位成员都能看到前面的意见，最后交回主笔。':'各自看同一份稿件，意见收齐后交回主笔。'
       }
       function add(initial){
-        const app=select(apps.map(s=>[s,s]),initial),dev=select(devices,''),choice=div(),label=el('b',''),line=el('section','teamSeat320');
+        const app=select(apps.map(s=>[s,s]),initial),dev=select(deviceOptions(),''),choice=div(),label=el('b',''),line=el('section','teamSeat320');
         const remove=btn('×',()=>{rows.splice(rows.indexOf(record),1);line.remove();rename()},'link');
         const up=btn('上移',()=>{
           const i=rows.indexOf(record);if(i<=0)return;
@@ -238,15 +267,22 @@ const team320=(()=>{
         dev.setAttribute('aria-label','设备');app.setAttribute('aria-label','助手');
         line.append(btnLine(label,up,remove),el('div','teamWhich320',dev,app),choice);
         let epoch=0;
-        async function fill(){
+        const retry=()=>btn('重试',()=>fill(true),'link');
+        async function fill(recheck=false){
           const tag=++epoch;record.read=()=>null;
           choice.replaceChildren(dim('正在读取对话…'));rename();
           const host=dev.value,provider=app.value;
-          const target=info.devices.find(z=>z.host===host);
-          if(!target?.capable){
-            choice.replaceChildren(dim(target?.online?'在这台电脑上更新 Mesh 后再试。':'设备离线，连上后重试。'),btn('重试',fill,'link'));return
-          }
           try{
+            if(recheck===true){
+              await refreshDevices();
+              if(epoch!==tag||!line.isConnected)return
+            }
+            const target=info.devices.find(z=>z.host===host);
+            if(!target?.capable){
+              const hint=!target?'设备已移除，请重新选择。':!target.online?'设备离线，连上后重试。':
+                error[target.issue]||'请检查对方的对话权限和 Mesh 版本。';
+              choice.replaceChildren(dim(hint),retry());return
+            }
             let list=[],total=0;
             do{
               const r=await send(to,'choices',{app:provider,host,offset:list.length});
@@ -254,7 +290,7 @@ const team320=(()=>{
               list.push(...r.items);total=r.count;
               if(!r.items.length)break
             }while(list.length<total);
-            if(!list.length){choice.replaceChildren(dim('没有可用的对话或账号。请先连接该助手。'));return}
+            if(!list.length){choice.replaceChildren(dim('这台电脑还没有可用的 '+provider+' 对话或账号。'),retry());return}
             const fresh=list.filter(v=>v.new);
             const options=list.map(v=>[v.ref,v.title+(v.project?' · '+v.project:'')]);
             if(fresh.length!==1)options.unshift(['',fresh.length?'选择账号或对话':'选择对话']);
@@ -264,7 +300,7 @@ const team320=(()=>{
               const row=list.find(r=>r.ref===s.value);
               return row?{app:provider,host,ref:row.ref,pin:row.pin}:null
             }
-          }catch(e){if(tag===epoch)choice.replaceChildren(dim(why(e)),btn('重试',fill,'link'))}
+          }catch(e){if(tag===epoch)choice.replaceChildren(dim(why(e)),retry())}
         }
         app.onchange=dev.onchange=fill;fill()
       }
@@ -317,8 +353,7 @@ const team320=(()=>{
          host.removeAttribute('data-issue');
          const tag=JSON.stringify(r);if(tag===last)return;last=tag;
          const running=r.jobs.filter(active),finished=r.jobs.filter(j=>!active(j));
-         const devices=r.devices.filter(x=>x.online&&x.capable),example=devices.length>1?devices[1].name+' 上的 DSH':'DSH';
-         const text='让 Codex、'+example+' 和 Gemini 一起评审两轮：核对这份采样方案';
+         const text='让 Codex、DSH 和 Gemini 一起评审两轮：三次测量为 3、5、5，算均值前该不该去重？';
          const expanded=new Set([...host.querySelectorAll('.teamSaved320[open]')].map(x=>x.dataset.id));
          host.replaceChildren();
          if(r.local)host.append(btnLine(btn('新建协作组',()=>create(to,r),'primary'),btn('权限',()=>configure(to,r.prefs),'link')));

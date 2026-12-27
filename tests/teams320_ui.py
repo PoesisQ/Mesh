@@ -15,11 +15,12 @@ from playwright.async_api import async_playwright
 from fabric import Node
 from main import Server
 from switchboard import asset
+import library392
 import webjobs
 from wire import uid,encode,sha
 
 
-async def exercise(browser, host, directory):
+async def exercise(browser, host, directory, other):
     n = host.n
     errors = []
     desktop = await browser.new_page(viewport=dict(width=1180,height=842),color_scheme='dark',
@@ -55,6 +56,20 @@ async def exercise(browser, host, directory):
         await host.action(dict(op='trust',to=contact.pub,code=contact.code,mine316=True))
         await phone.evaluate("a=>api(a)",dict(op='trust',to=who['id'],code=who['code']))
         await phone.wait_for_function("()=>peers()[0]?.peer.operator317?.team320")
+        # A second desktop starts with the original one-sided grant.
+        await other.configure('join','书房电脑',invite=n.invitations()['join'])
+        async with asyncio.timeout(15):
+            while not (other.pub in n.contacts and n.pub in other.contacts and
+                       n.contacts[other.pub].verified and other.contacts[n.pub].verified and
+                       n.contacts[other.pub].online and other.contacts[n.pub].online):
+                await asyncio.sleep(.05)
+        one,two=n.contacts[other.pub],other.contacts[n.pub]
+        assert one.code==two.code
+        one.approve(one.code,True)
+        two.approve(two.code,False)
+        async with asyncio.timeout(15):
+            while not any(d.get('issue')=='TEAM_PAIR' for d in n.teams320.devices()):
+                await asyncio.sleep(.05)
         pc = desktop.locator('#layer')
         mobile = phone.locator('#layer')
         def button(p,x):
@@ -64,6 +79,40 @@ async def exercise(browser, host, directory):
         await button(pc,'新建协作组').click()
         await pc.get_by_label('组名',exact=True).fill('潮汐')
         await pc.locator('textarea').fill('比较数据缺失与真实停运的差异')
+        lead=pc.locator('.teamSeat320').first
+        machine=lead.get_by_label('设备',exact=True)
+        await machine.click()
+        # A queued scroll from focusing the lower textarea must not dismiss
+        # this menu. A genuine movement of its anchor still dismisses it.
+        await machine.evaluate("""x=>{
+            let box=x.parentElement;
+            while(box&&!(box.scrollHeight>box.clientHeight+40&&/(scroll|auto)/.test(getComputedStyle(box).overflowY)))box=box.parentElement;
+            if(!box)throw Error('missing scrolling panel');
+            box.dispatchEvent(new Event('scroll'));
+            if(!x.hasAttribute('data-shown'))throw Error('stale scroll dismissed menu');
+            box.scrollTop+=18;
+        }""")
+        await desktop.locator('.opt38').filter(has_text='书房电脑 · 待授权').wait_for(state='hidden')
+        await machine.click()
+        await desktop.locator('.opt38').filter(has_text='书房电脑 · 待授权').click()
+        await lead.get_by_text('查看「对话权限」',exact=False).wait_for()
+        assert not await lead.get_by_text('需要更新',exact=False).count()
+        await snap(desktop,'team-access')
+        await button(lead,'重试').click()
+        await button(lead,'重试').wait_for()
+        assert not n.teams320.jobs
+        library392.configure(other,two,'mine')
+        async with asyncio.timeout(15):
+            while not any(d['host']==other.pub and d['capable'] for d in n.teams320.devices()):
+                await asyncio.sleep(.05)
+        await button(lead,'重试').click()
+        await lead.get_by_label('选择对话',exact=True).wait_for(state='attached')
+        assert await machine.input_value()==other.pub
+        assert await pc.get_by_label('组名',exact=True).input_value()=='潮汐'
+        assert await pc.locator('textarea').input_value()=='比较数据缺失与真实停运的差异'
+        await machine.click()
+        await desktop.locator('.opt38').filter(has_text='Studio').click()
+        await lead.get_by_label('选择对话',exact=True).wait_for(state='attached')
         await button(pc,'添加成员').click()
         seats = pc.locator('.teamSeat320')
         await seats.last.locator('select').nth(1).click()
@@ -138,6 +187,12 @@ async def exercise(browser, host, directory):
             await snap(p,'error-'+key)
             print(key,(await p.locator('#layer').inner_text())[-400:],flush=True)
         raise
+    finally:
+        # Stop polling and close test sockets before the browser process exits.
+        for p in (phone,desktop):
+            if not p.is_closed():
+                await p.goto('about:blank')
+                await p.context.close()
 
 
 async def run(directory):
@@ -145,6 +200,12 @@ async def run(directory):
         n=Node(Path(folder).resolve(),lab=True)
         host=Server(n)
         n.engines={k:[dict(id='test',name='fixture',efforts=[])] for k in ['codex','agy']}
+        extra=Path(folder)/'other'
+        extra.mkdir()
+        other=Node(extra.resolve(),lab=True)
+        Server(other)
+        other.engines=n.engines.copy()
+        other.start_local=Mock(side_effect=AssertionError('remote native call'))
         n.start_local=Mock(side_effect=AssertionError('native call'))
         host.jobs.submit=Mock(side_effect=AssertionError('browser send'))
         for app,url in [('Gemini','https://gemini.google.com/app'),('ChatGPT','https://chatgpt.com')]:
@@ -167,15 +228,19 @@ async def run(directory):
                 assert n.live
                 async with async_playwright() as pw:
                     browser=await pw.chromium.launch(channel='msedge',headless=True)
-                    try:await exercise(browser,host,directory)
+                    try:await exercise(browser,host,directory,other)
                     finally:await browser.close()
                 n.start_local.assert_not_called()
+                other.start_local.assert_not_called()
                 host.jobs.submit.assert_not_called()
         finally:
+            await other.shutdown()
+            await other.shared.close()
+            await other.dsh312.close()
             await n.shutdown()
             await n.shared.close()
             await n.dsh312.close()
-    print('PASS 320 browser UI and paired phone, owner, group, five, stop, no external requests')
+    print('PASS 320 paired phone and desktop, grant retry, group, five, stop, no external requests')
 
 
 if __name__=='__main__':

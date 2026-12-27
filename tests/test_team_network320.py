@@ -8,6 +8,7 @@ from pathlib import Path
 from aiohttp.test_utils import unused_port
 
 import main
+import library392
 import team_material320
 import teams320
 import webjobs
@@ -59,6 +60,73 @@ class Network(unittest.IsolatedAsyncioTestCase):
         host=receiver or self.a
         reply=await host.operator317.command(dict(cmd='plan',text=text,nonce=uid()))
         return reply['team320']
+
+    async def test_reverse_grant_is_not_an_upgrade_or_a_silent_send(self):
+        a,b=self.nodes
+        def remote():
+            return next(d for d in a.teams320.devices() if d['host']==b.pub)
+        # The caller trusts its other computer. The other computer has
+        # not yet shared its assistants back, even though both are up to date.
+        library392.configure(b,b.contacts[a.pub],'shared')
+        await self.until(lambda:remote().get('issue')=='TEAM_PAIR')
+        self.assertTrue(remote()['online'])
+        self.assertFalse(remote()['capable'])
+        reply=await self.plan('让 wing 的 Codex 和本机 Antigravity 互评：核对数据')
+        self.assertEqual(reply['code'],'TEAM_PAIR')
+        self.assertIn('对话权限',reply['note'])
+        self.assertNotIn('更新',reply['note'])
+        self.assertFalse(self.log or a.teams320.jobs)
+        library392.configure(b,b.contacts[a.pub],'mine')
+        await self.until(lambda:remote()['capable'])
+        b.teams320.prefs['remote']=False
+        b.changed()
+        await self.until(lambda:remote().get('issue')=='TEAM_GROUP_OFF')
+        b.teams320.prefs['remote']=True
+        b.operator317.cfg['share']=False
+        b.changed()
+        await self.until(lambda:remote().get('issue')=='TEAM_SHARE_OFF')
+        b.operator317.cfg['share']=True
+        b.changed()
+        await self.until(lambda:remote()['capable'])
+        available=await a.teams320.command(dict(action='choices',app='Codex',host=b.pub))
+        self.assertTrue(any(row['new'] for row in available['items']))
+        self.assertFalse(self.log or a.teams320.jobs)
+
+    async def test_device_diagnostics_support_previous_clients(self):
+        from types import SimpleNamespace
+        status=teams320.Teams.remote_issue
+        def seen(version,mine=True,op=None,ready=True):
+            snapshot=dict(mine316=mine,clientVersion311='Windows '+version,operator317=op or {})
+            return status(SimpleNamespace(ready=ready,edge=SimpleNamespace(remote=snapshot)))
+        self.assertEqual(seen('3.19.0'),'TEAM_UPGRADE')
+        self.assertEqual(seen('3.20.0',False),'TEAM_PAIR')
+        self.assertEqual(seen('3.20.0'),'TEAM_PERMIT')
+        self.assertEqual(seen('3.20.0',True,{'team320':True}),'')
+        self.assertEqual(seen('3.20.1',True,{'team320':True},False),'TEAM_OFFLINE')
+        self.assertEqual(seen('3.20.1',True,{'teamIssue320':'untrusted label'}),'TEAM_PERMIT')
+
+    async def test_recover_after_next_complete_snapshot_not_on_an_announcement(self):
+        a,b=self.nodes
+        link=a.contacts[b.pub]
+        a.packet_failed(None,ValueError('not logged'))
+        self.assertFalse(a.snapshot()['fault'])
+        self.assertEqual(a.packet_info['code'],'FAILED')
+        a.packet_failed(b.pub,teams320.Problem('STALE'))
+        self.assertEqual(a.snapshot()['fault'],'PACKET')
+        self.assertEqual(a.snapshot()['packetInfo320']['pending'],1)
+        self.assertTrue(link.resync316)
+        self.assertNotIn('not logged',str(a.packet_info))
+        self.assertNotIn(b.pub,str(a.packet_info))
+        # A live link alone cannot dismiss the warning.
+        self.assertTrue(link.ready and link.needs_snapshot)
+        a.error='WAIT_LINK'
+        self.assertEqual(a.snapshot()['fault'],'WAIT_LINK')
+        await self.until(lambda:not link.needs_snapshot)
+        self.assertEqual(a.snapshot()['fault'],'WAIT_LINK')
+        a.error=''
+        self.assertFalse(a.snapshot()['fault'])
+        self.assertEqual(a.snapshot()['packetInfo320']['pending'],0)
+        self.assertEqual(a.packet_info['count'],2)
 
     async def drive(self, until):
         team=self.a.teams320

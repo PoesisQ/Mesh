@@ -432,7 +432,7 @@ class Worker:
         if event['state']=='running' or event_id in n.jobs:
             control=owner34.runtime(n,c['id'])
             if c.get('async395') or getattr(control,'waiting',None):return wait('等你在原对话里回答')
-            return wait('正在研究' if r.get('role')!='review' else '正在评审')
+            return wait({'draft':'正在起草','review':'正在评审','revise':'正在修订'}.get(r.get('role'),'正在研究'))
         check(event['state']=='done',event.get('reason') or 'TEAM_UNCERTAIN')
         if link and seat['new']:library392.focus(link.edge,c['id'])
         check(can_native(link,c),'REVOKED')

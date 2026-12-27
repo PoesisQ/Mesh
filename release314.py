@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.20.0')
+ a.add_argument('--version',default='3.20.1')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'
@@ -38,7 +38,7 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'在「问 Mesh」里说出成员、轮数和课题。五种助手都能写稿或评审，可跨电脑一起评审、依次接力，或持续到你叫停。协作组能回看每轮原文。'}
+ release={'format':1,'version':version,'note':'在「问 Mesh」里指定助手、设备和轮数，或让他们持续互评。跨电脑组队时会说明哪边还没授权。授权后点「重试」即可，不用重新填写。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':

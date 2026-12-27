@@ -1,10 +1,12 @@
 # 验证记录与复验方法
 
-## 3.20.0 协作组
+## 3.20.1 协作组
+
+额外验证双机只授权一个方向、对方关闭「Mesh 助手」共享、关闭协作组远程参与、旧版客户端和离线。界面测试先让设备菜单收到一次延迟的滚动事件，再实际移动滚动容器，分别验证菜单保持和关闭。另一台电脑恢复授权后，在同一张表单点「重试」并核对设备、组名、课题。收件异常测试核对设备重新同步后提示会消失，其他连接错误仍然可见。
 
 - `python -m unittest discover -s tests -p "test_team*320.py"` 用合成模型回执覆盖五种端点的 20 个有向组合、并行与接力、旧任务保护、官网提交不确定、原件和多轮停止。网络测试通过回环中继连接两套独立设备身份，检查权限撤回、重启、分块续传和预约到期。
 - `python tests/teams320_ui.py` 用真实浏览器访问临时工作台和配对手机页面，检查口令发起、组员选择、进度、原稿、回件与停止。该测试禁用外部模型和站点。
-- [avd320.py](avd320.py) 是可选的付费实测。只在下文的可丢弃模拟器上运行。它会清空模拟器的 Mesh 数据，使用当前电脑的 DSH、Codex、Antigravity 创建新对话，交付一份合成算术题。安装本次 APK 后运行 `python tests/avd320.py --live dist/Mesh-3.20.0/Mesh-Core.exe`。追加 `--relay` 会在同一电脑另启一套 Windows 客户端，通过正式托管服务新建空间并配对。试验后撤销成员，空空间可能保留。这项测试不等同于两台物理电脑。
+- [avd320.py](avd320.py) 是可选的付费实测。只在下文的可丢弃模拟器上运行。它会清空模拟器的 Mesh 数据，使用当前电脑的 DSH、Codex、Antigravity 创建新对话，交付一份合成算术题。安装本次 APK 后运行 `python tests/avd320.py --live dist/Mesh-3.20.1/Mesh-Core.exe`。追加 `--relay` 会在同一电脑另启一套 Windows 客户端，通过正式托管服务新建空间并配对。试验后撤销成员，空空间可能保留。这项测试不等同于两台物理电脑。
 
 ## 3.19.0 持续评审
 
@@ -22,7 +24,7 @@
 
 ## 3.16.3 长任务同步、设备权限和空闲更新
 
-使用 `python tests/pair3163.py dist/Mesh-3.20.0/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
+使用 `python tests/pair3163.py dist/Mesh-3.20.1/Mesh-Core.exe` 启动两个临时 Windows 工作台，在本机回环网络上操作实际配对页，验证双向权限、重连和单向降级。不会修改当前安装的设备列表。
 
 持续评审的回归用例在 [test_continuity319.py](test_continuity319.py)，覆盖连续十二轮、每轮重启、重复提交和停止、权限收回、草稿与已发消息分流、回复漏读后的补核。[tray319.py](tray319.py) 用 Playwright 和 Edge 在本地构造 Gemini 上传栏的不同状态，检查后台页面、用户编辑和上传错误。两组都不调用真实模型。现场验收还要逐轮比对原件、官网回复、核对依据、原 Codex 跟进记录和下一轮是否自行启动。
 
@@ -66,7 +68,7 @@ Python 回归共 164 项通过。新增的 9 项覆盖同名资料、授权撤�
 
 ```powershell
 $py = (Resolve-Path .runtime/env/Scripts/python.exe).Path
-$bin = (Resolve-Path dist/Mesh-3.20.0/Mesh-Core.exe).Path
+$bin = (Resolve-Path dist/Mesh-3.20.1/Mesh-Core.exe).Path
 $env:PYTHONPATH = (Resolve-Path src).Path
 $env:PYTHONUTF8 = '1'
 & $py -B -m unittest discover -s tests -p 'test_*.py'
@@ -83,7 +85,7 @@ node tests/worker315.cjs
 二维码复验需 JDK、ZXing 和 SDK 路径。异地转发测试需 Node.js 24 和已暂存的 web 目录或解压好的转发包。
 
 ```powershell
-& $py -B tests/download.py dist/Mesh-3.20.0.exe $bin
+& $py -B tests/download.py dist/Mesh-3.20.1.exe $bin
 .\cloud\Start-Relay.cmd --dry-run
 node tests/relay.mjs
 ```
@@ -94,7 +96,7 @@ node tests/relay.mjs
 
 ```powershell
 $adb = Join-Path $env:ANDROID_SDK_ROOT 'platform-tools\adb.exe'
-& $adb -s emulator-5584 install -r dist/Mesh-3.20.0.apk
+& $adb -s emulator-5584 install -r dist/Mesh-3.20.1.apk
 $env:MESH_DISPOSABLE_AVD = 'yes'
 try { & $py -B tests/avd3152.py $bin }
 finally { Remove-Item Env:MESH_DISPOSABLE_AVD -ErrorAction SilentlyContinue }
@@ -124,7 +126,7 @@ try {
 
 使用 Node 24 运行 `node tests/releases.mjs`。测试在内存数据库中执行，验证旧版保留、下载中切换、缺件、内容不符、签名错误、降级及自建回退。加 `--release` 检查本地 `dist/github`，加 `--github` 则从公开 GitHub 发行页下载正式包并验证重组结果。
 
-用 `python tests/check_updates.py --version 3.20.0` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
+用 `python tests/check_updates.py --version 3.20.1` 检查公共服务。发布新版本时替换版本号。加 `--desktop` 可同时核对当前 Windows 桌面已配对的更新地址。测试读取两个通道的签名清单与全部安装文件，只在内存中校验，不安装、不修改设备设置。只在本机连接的是私人服务时才覆盖私人通道。
 
 ## 改动后的最小复测
 

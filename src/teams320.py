@@ -30,7 +30,7 @@ ERRORS={
     'TEAM_COUNT':'请指定轮数，或说「持续到我叫停」。',
     'TEAM_TOPIC':'请在末尾用冒号写上课题，或用「」标出主笔的对话标题。',
     'TEAM_TITLE':'没找到这段对话。可以在协作组里选取已接入的对话，或用「」写出完整标题。',
-    'TEAM_HOST':'没认出设备名。请用「设备」里的名字，例如 wing 上的 DSH。',
+    'TEAM_HOST':'没认出设备名。请用「设备」里的名字，例如书房电脑上的 Codex。',
     'TEAM_LITERAL':'没有执行。可直接说「让 Codex、DSH 和 Gemini 联审两轮：比较两种方案」。',
     'TEAM_MEMBERS':'请写明至少两位成员，或指定已保存的协作组。',
     'TEAM_AMBIGUOUS':'有多个匹配的对话或账号。请在协作组中选定具体那一个。',
@@ -41,6 +41,9 @@ ERRORS={
     'TEAM_UNAVAILABLE':'这台电脑上还没有可用的助手或已连接的官网账号。',
     'TEAM_OFFLINE':'这台电脑不在线。请让它连上 Mesh 后再发起。',
     'TEAM_UPGRADE':'这台电脑需要先将 Mesh 更新到 3.20 或更高版本。',
+    'TEAM_PAIR':'对方尚未授权这台电脑。请在对方的「设备」中点这台电脑，再看「对话权限」。',
+    'TEAM_SHARE_OFF':'对方关闭了「Mesh 助手 → 允许我的其他设备使用」。',
+    'TEAM_GROUP_OFF':'对方没开放组队。请在对方的「协作 → 协作组 → 权限」里查看。',
     'TEAM_OCCUPIED':'这段对话已有评审在跑。原任务会照常进行，请换一段对话。',
     'TEAM_UNCERTAIN':'没能核实本次提交的结果。请查看原对话，Mesh 不会重复发送。',
     'TEAM_PERMIT':'请在对应电脑的「协作组 → 权限」里查看是否允许这项操作。',
@@ -128,23 +131,39 @@ class Teams:
               (not any(a in intent.WEB for a in apps) or p['web']) and
               (not files or p['files']),'TEAM_PERMIT')
 
+    @staticmethod
+    def remote_issue(c):
+        """Only the receiving computer can grant access to its assistants."""
+        if not c.ready:return 'TEAM_OFFLINE'
+        remote=c.edge.remote or {}
+        op=remote.get('operator317') or {}
+        if remote.get('mine316') and op.get('team320'):return ''
+        v=re.match(r'^Windows (\d+)\.(\d+)',str(remote.get('clientVersion311') or ''))
+        if v and tuple(map(int,v.groups()))<(3,20):return 'TEAM_UPGRADE'
+        if not remote.get('mine316'):return 'TEAM_PAIR'
+        reason=op.get('teamIssue320')
+        if reason in ('TEAM_GROUP_OFF','TEAM_SHARE_OFF','TEAM_STORAGE'):return reason
+        # 3.20.0 does not advertise which of the two switches is off.
+        return 'TEAM_PERMIT' if v or 'teamIssue320' in op else 'TEAM_UPGRADE'
+
     def devices(self):
         rows=[dict(host='',name=(self.n.conf or {}).get('name') or '我的电脑',online=True,capable=True)]
         for k,c in self.n.contacts.items():
             if c.form=='mobile' or not c.trusted:continue
             remote=c.edge.remote or {}
             if not (remote.get('mine316') or library392.mine(c)):continue
+            issue=self.remote_issue(c)
             rows.append(dict(host=k,name=c.saved().get('name') or c.name,online=bool(c.ready),
-                             capable=bool(c.ready and remote.get('mine316') and (remote.get('operator317') or {}).get('team320'))))
+                             capable=not issue,issue=issue))
         return rows
 
     def link(self,host,grant=None):
         c=self.n.contacts.get(host)
         check(c and c.trusted,'REVOKED')
-        check(c.ready,'TEAM_OFFLINE')
-        remote=c.edge.remote
-        check(remote.get('mine316') and (remote.get('operator317') or {}).get('team320'),'TEAM_UPGRADE')
-        check(grant is None or remote.get('grant')==grant,'REVOKED')
+        issue=self.remote_issue(c)
+        if issue=='TEAM_OFFLINE':raise Problem(issue)
+        check(grant is None or (c.edge.remote or {}).get('grant')==grant,'REVOKED')
+        if issue:raise Problem(issue)
         return c
 
     def readable(self,group,peer):

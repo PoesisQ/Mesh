@@ -125,7 +125,7 @@ class Server:
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
             return dict(n.snapshot(),operator317=n.operator317.available(),team320=not n.teams320.damaged,resume317=pilot317.resume(n),
-                        pending312=n.dsh312.badge(),desktopVersion='3.20.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+                        pending312=n.dsh312.badge(),desktopVersion='3.20.1',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
