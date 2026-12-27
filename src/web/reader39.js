@@ -1,6 +1,21 @@
 'use strict';
 // Keep message data inert until we classify each link. No web beacons on open.
 const md39=window.markdownit({html:false,linkify:false,breaks:false,typographer:false,maxNesting:36});
+// Chinese labels often end in punctuation and touch the next word. CommonMark
+// leaves the closing stars literal in that case. Only handle plain labels here.
+md39.inline.ruler.before('emphasis','mesh_zh_label',(state,silent)=>{
+ const i=state.pos,src=state.src;
+ if(src[i]!=='*'||src[i+1]!=='*'||src[i-1]==='*'||src[i+2]==='*')return false;
+ const match=/^\*\*([^\s*`_~\[\]<>\\\n][^*`_~\[\]<>\\\r\n]{0,160}?[，。；：！？、）》」】])\*\*(?=[\p{Script=Han}A-Za-z0-9])/u.exec(src.slice(i,Math.min(state.posMax,i+168)));
+ if(!match||!/\p{Script=Han}/u.test(match[1]))return false;
+ if(!silent){
+   state.push('strong_open','strong',1).markup='**';
+   state.push('text','',0).content=match[1];
+   state.push('strong_close','strong',-1).markup='**'
+ }
+ state.pos+=match[0].length;
+ return true
+});
 const esc39=s=>md39.utils.escapeHtml(String(s||''));
 md39.renderer.rules.link_open=(a,i)=>'<a data-target="'+esc39(a[i].attrGet('href'))+'">';
 md39.renderer.rules.image=(a,i)=>'<span data-image data-target="'+esc39(a[i].attrGet('src'))+'">'+esc39(a[i].content)+'</span>';

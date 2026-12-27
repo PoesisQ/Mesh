@@ -120,18 +120,27 @@ async function separate397(tab,job){
  }
 }
 async function adopt397(tab,job,send,base,guard){
- let reason='';
+ let reason='',transient=0;
+ const origin=new URL(job.url).origin;
  for(let i=0;i<100;i++){
    if(i%8===0)await guard('确认新对话地址');
    const current=await chrome.tabs.get(tab),u=new URL(current.url||job.url);
    const candidate=u.origin+u.pathname.replace(/\/+$/,'');
    if(candidate!==job.url){
      const suffix=candidate.slice(job.url.length);
-     if(!candidate.startsWith(job.url)||!(job.site==='Gemini'?/^\/[a-zA-Z0-9_-]{6,96}$/:/^\/c\/[a-zA-Z0-9-]{8,96}$/).test(suffix))
+     if(u.origin!==origin)
        throw Error('当前页面与新建对话的账号不一致，没有再次发送。');
+     // A click can first produce an intermediate path. Do not inject into
+     // it. Wait for the canonical URL on this tab and this account only.
+     if(current.pendingUrl||!candidate.startsWith(job.url)||!(job.site==='Gemini'?/^\/[a-zA-Z0-9_-]{6,96}$/:/^\/c\/[a-zA-Z0-9-]{8,96}$/).test(suffix)){
+       if(++transient>=30)throw Error('新对话地址尚未稳定，稍后只核对原标签。');
+       await sleep(450);continue
+     }
      let proof;
      try{proof=await page(tab,'identify397',{...job,url:candidate})}catch(e){reason=e.message}
      if(proof?.matched){
+       const latest=await chrome.tabs.get(tab);
+       if(latest.pendingUrl||latest.url!==current.url){await sleep(450);continue}
        const saved=await send('adopt397',{createdUrl:candidate,baseline:job.baseline});
        job.url=base.url=saved.url;job.rev=saved.rev;job.phase=saved.phase;job.new397=false;
        await chrome.storage.local.remove([newTabKey(job.id),'prepared.'+job.id]);
@@ -418,7 +427,7 @@ async function performRead311(job){
 async function pump(){
  if(checking)return;checking=true;
  try{
-   const job=await rpc('poll',{build:31900,sites311:await sites311(),reading311:[...reading311],busy:[...busy.keys()]});
+   const job=await rpc('poll',{build:32000,sites311:await sites311(),reading311:[...reading311],busy:[...busy.keys()]});
    if(job?.op==='read311')void performRead311(job);
    else if(job?.op==='options396'){
      let value;

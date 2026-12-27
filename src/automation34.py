@@ -6,6 +6,15 @@ from native import check,Problem
 from desk import safe_error,safe_text
 import webjobs,parcels,owner34,review397
 RESTAGE319='官网保留了问题，但附件栏为空。等待重新附加原件。'
+MISSING320='官网仍未显示本次提问。请在原对话核对发送记录，原稿已保留。'
+# Older extensions can report this while Chrome is still navigating from
+# the composer. Poll the original tab only. Never mark a submission as sent,
+# grant another click, or loosen account and initial-prompt matching.
+ADOPT320={
+    '当前页面与新建对话的账号不一致，没有再次发送。',
+    '还不能确认新对话里的首条消息。继续处理只会核对，不会重发。',
+    '新对话地址尚未稳定，稍后只核对原标签。',
+}
 TRANSIENT319=re.compile(
     r'继续收件不会重发|官网没有响应|未定位聊天输入区|官网输入框暂时不可用|暂时找不到发送按钮|'
     r'等官网就绪|没有找到本地文件菜单|网络(?:中断|连接|错误)|请先打开电脑工作台|'
@@ -13,7 +22,7 @@ TRANSIENT319=re.compile(
     r'context invalidated|The message port closed|network error|ERR_(?:CONNECTION|NETWORK|TIMED_OUT)',re.I)
 
 def repeatable319(row):
-    if not row.get('review397',{}).get('dispatch318') or not row.get('auto') or row.get('lease'):return False
+    if not (row.get('review397',{}).get('dispatch318') or row.get('team320')) or not row.get('auto') or row.get('lease'):return False
     if row['phase']=='ready':return not row.get('source') and not row.get('baseline')
     return row['phase'] in ('waiting','unknown') and bool(row.get('baseline'))
 
@@ -205,11 +214,16 @@ class Automation:
         k=row['id'];self.progress.pop(k,None)
         for delivery in {row.get('delivery'),*row.get('deliveries396',{}).values()}:
             if delivery in self.node.jobs:self.node.cancel(delivery)
-        self.stop[k]=(row['profile34'],row['url'],now()+180)
+        # A collaboration may have opened another tab in a busy profile. A
+        # route-wide Stop could interrupt the user's unrelated research there.
+        if not row.get('team320'):self.stop[k]=(row['profile34'],row['url'],now()+180)
         self.jobs.change(row,'closed',watch=None,problem='STOPPED',beforeStop396=row.get('problem',''),phaseAtStop396=row['phase'])
     def active(self,row):
         r=self.routes.get(row.get('auto'))
         if not r or not r['enabled'] or r['epoch']!=row.get('epoch34'):return
+        if row.get('team320'):
+            teams=getattr(self.node,'teams320',None)
+            if not teams or not teams.worker or not teams.worker.web_allowed(row):return
         if row.get('review397',{}).get('dispatch318'):
             dispatcher=getattr(self.node,'dispatch318',None)
             if not dispatcher or not dispatcher.allowed(row):return
@@ -243,6 +257,7 @@ class Automation:
         lanes={}
         for r in self.jobs.rows.values():
             if r.get('profile34')!=profile or r['phase'] not in ('ready','sending','waiting','unknown') or not self.active(r):continue
+            if r.get('team320') and not self.node.teams320.worker.web_allowed(r,lease=True):continue
             if r.get('new397') and self.builds.get(profile,0)<3970:continue
             if r['phase']=='unknown' and not r.get('baseline'):continue
             if r.get('problem') not in ('','SEND_UNKNOWN',None):continue
@@ -283,6 +298,9 @@ class Automation:
             head=q[0]
             info.update(blocker=head['id'],position=next((i+1 for i,r in enumerate(q) if r['id']==k),0))
             hint='前一条还在'+{'sending':'发送','waiting':'等回复','ready':'准备材料','unknown':'核对发送结果'}[head['phase']]
+        elif row.get('retryAt319',0)>now() and row.get('new397') and row.get('lookups320'):
+            hint='等新对话地址稳定，只核对原标签'
+        elif row.get('retryAt319',0)>now() and row.get('notVisible320'):hint='官网暂未显示提问，正在核对原对话'
         elif row.get('retryAt319',0)>now():hint='连接恢复后继续收件，不会重发' if row.get('baseline') else '等网页恢复后继续准备'
         elif row.get('checkAt3102',0)>now():hint='等官网显示附件'
         elif not hint:hint={'ready':'等浏览器取件','waiting':'核对官网回复','sending':'等待发送回执','unknown':'核对发送结果，不重发'}[row['phase']]
@@ -331,7 +349,7 @@ class Automation:
                         return dict(op='options396',site='Gemini',url=item['url'],id=key,**item['options'])
             r=self.next315(profile,set(p.get('busy',[])))
             if r:
-                proof=bool(r.get('review397',{}).get('dispatch318') and
+                proof=bool(r.get('team320') or r.get('review397',{}).get('dispatch318') and
                            ((r.get('evidence399') or {}).get('mark') or (r.get('batch399') or {}).get('marks')))
                 return dict(op='auto',proof319=proof,new397=bool(r.get('new397')),id=r['id'],rev=r['rev'],site=r['site'],url=r['url'],model=r['model'],effort=r['effort'],
                              items=[] if r.get('inline34')else r['items'],previousPrompt=r.get('previousPrompt34',''),prompt=r['prompt'],phase=r['phase'],baseline=r.get('baseline',''),names=r['names34'],fetch=r['fetch34'])
@@ -354,6 +372,22 @@ class Automation:
                 and not any(row.get(k) for k in ('baseline','lease','source','inline34','problem'))):
                 j.change(row,'ready',problem='',restaged319=True,checkAt3102=0)
                 return 'ready'
+            if (row.get('new397') and row['phase'] in ('waiting','unknown')
+                and row.get('baseline') and not row.get('lease') and error in ADOPT320
+                and row.get('lookups320',0)<3):
+                attempt=row.get('lookups320',0)
+                j.change(row,row['phase'],problem='SEND_UNKNOWN' if row['phase']=='unknown' else '',
+                         lookups320=attempt+1,retryAt319=now()+(5,15,45)[attempt])
+                return row['phase']
+            # Composer clearance is not proof that the site retained the message.
+            # Each missing-question report follows an idle period and a read-only
+            # probe. Never count a long generation, a queue or a connection fault.
+            if (row.get('team320') and not row.get('new397') and repeatable319(row)
+                    and row['phase'] in ('waiting','unknown') and error.startswith('官网还没显示本次提问')):
+                count=row.get('notVisible320',0)+1
+                j.change(row,'unknown',problem=MISSING320 if count>=2 else 'SEND_UNKNOWN',
+                         notVisible320=count,retryAt319=0 if count>=2 else now()+12)
+                return 'unknown'
             if repeatable319(row) and TRANSIENT319.search(error):
                 # Preserve the pre-click fingerprint in all post-send states.
                 # The retry can only collect a reply, even after host restart.
@@ -516,6 +550,10 @@ class Automation:
                         if rr and rr['state']=='running':rr.update(state='refused',reason='STOPPED');self.node.save()
                         continue
                     if row['phase']=='closed':continue
+                    if row.get('team320'):
+                        # TeamWorker owns termination, recovery and the sole
+                        # reply destination. Pause alone never closes a receipt.
+                        continue
                     r=self.active(row)
                     if not r:self.cancel(row);continue
                     if row.get('problem'):continue

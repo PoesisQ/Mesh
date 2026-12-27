@@ -155,18 +155,30 @@ class Operator:
                 return self.configure(a)
         if cmd=='dispatch318':
             return self.node.dispatch318.command(a,peer)
+        if cmd=='team320':
+            return await self.node.teams320.command(a,peer,valid)
         check(cmd in ('plan','brief'), 'INVALID')
-        if peer:check(self.available(True),'REVOKED')
         text = plain(a.get('text'), 4000)
         check(redact(text)==text, 'GPT_SECRET')
         brief = cmd=='brief'
         dispatch=getattr(self.node,'dispatch318',None)
+        teams=getattr(self.node,'teams320',None)
         if not brief and dispatch:
             current=dispatch.replay(a,peer)
             if current:
+                if peer:check(self.available(True),'REVOKED')
                 plan=dict.fromkeys(FIELDS,'')
                 plan.update(action='review',target=current['alias'],agent='Codex',partner=current['site'])
                 return dict(plan=plan,dispatch318=current,model=self.cfg.get('model',''),tokens=0)
+        if not brief and teams:
+            if peer:check(teams.prefs['remote'] and self.cfg.get('share',True) or self.available(True),'REVOKED')
+            if not peer or teams.prefs['remote']:
+                result=await teams.ask(a,peer,valid)
+                if result is not None:
+                    valid()
+                    return dict(team320=result,model='',tokens=0)
+        if peer:check(self.available(True),'REVOKED')
+        if not brief and dispatch:
             local=dispatch.controls(a,peer)
             if local:return dict(local,model='',tokens=0)
             gate=dispatch.stop_epoch
@@ -253,14 +265,14 @@ def web_events(edge):
         if len(result)>=40:break
     return result
 
-async def remote(edge, data):
+async def remote(edge, data, action='operator317'):
     """An ephemeral personal-device request, never an offline task or an auto-retry."""
     edge.can_send()
     check(edge.remote.get('mine316') and edge.remote.get('operator317'), 'REVOKED')
     key, grant = uid(), edge.remote['grant']
     pending = vars(edge).setdefault('pending310', {})
     future = pending[key] = asyncio.get_running_loop().create_future()
-    edge.out[key] = dict(id=key, op='native34', action='operator317', grant=grant, until=now()+85, data=data)
+    edge.out[key] = dict(id=key, op='native34', action=action, grant=grant, until=now()+85, data=data)
     edge.changed()
     try:
         r = await asyncio.wait_for(future, 85)

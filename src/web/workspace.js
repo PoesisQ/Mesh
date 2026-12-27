@@ -1529,7 +1529,8 @@ function workStart315(){
  const panel=el('section','tasks315');
  panel.append(listItem('spark','解释一次','选一段对话或文件，让网页 AI 解释',()=>pairWeb315(false)),
    listItem('out','转交或同发','把消息和附件发给一位或多位助手',()=>assign()),
-   listItem('link','来回评审','选起草方和评审方，设定修订轮数',()=>reviewStart315()));
+   listItem('link','来回评审','选两段对话，设定修订轮数',()=>reviewStart315()),
+   listItem('spark','协作组','跨设备一起评审、依次接力，查看每轮回复',()=>team320.hub()));
  panel.append(listItem('chat','协作时间线','查看各助手的进展和交接',()=>pilot317.timeline()));
  main.append(panel);
  const tools=el('details','tools315',el('summary','','记录与工具'));

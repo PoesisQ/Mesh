@@ -494,6 +494,9 @@ class Dispatch:
             check(self.jobs[existing['id']]['rule']==rule['id'],'DUPLICATE')
             return dict(dispatch318=existing)
         current=turn(n,c)
+        teams=getattr(n,'teams320',None)
+        if teams and not teams.damaged and any(teams.worker.reserved(ref) for ref in ('n:'+c['id'],'w:'+r['id'])):
+            return note('这段对话在协作组中，未另开评审。')
         for j in reversed(list(self.heads())):
             if j['cid']!=c['id']:continue
             if j['phase'] not in FINAL or (j['rule']==rule['id'] and j['phase']=='done'

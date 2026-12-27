@@ -75,9 +75,11 @@ class Edge(Desk):
         for name in ('data','chats','files','timeline','jobs','locks','streams','engines','model_errors','vault','root','lab','engine'):
             setattr(self,name,getattr(core,name))
         self.link=link;self.reset();self.sources={};self.preview=None
+        self.until320={}
         p=link.saved()
         if p and not p.get('blocked'):
             self.seen=set(p.get('seen',[]));self.acked=set(p.get('acks',[]))
+            self.until320=dict(p.get('until320',{}))
             self.receive=False
             self.received={k:(dict(v,state='interrupted',reason='RESTART') if v['state']=='running' else v)
                          for k,v in p.get('received',{}).items()}
@@ -189,6 +191,9 @@ class Edge(Desk):
         if packet['catalog']['mine316'] and hasattr(self.core,'operator317'):
             import pilot317
             packet['catalog']['operator317']=dict(ready=self.core.operator317.available(True))
+            teams=getattr(self.core,'teams320',None)
+            if teams and not teams.damaged and teams.prefs['remote'] and self.core.operator317.cfg.get('share',True):
+                packet['catalog']['operator317']['team320']=True
             packet['catalog']['resume317']=pilot317.resume(self.core,self)
         packet['catalog']['pages310']=True
         if self.errors398:
@@ -200,13 +205,23 @@ class Edge(Desk):
             if task['op'] in ('note','file') and task['until']>now():
                 task['grant']=self.remote.get('grant')
         packet['asks']=[q for q in packet['asks'] if q.get('grant')]
-        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.19.0')
+        packet['catalog'].update(official311=webread311.access(self.link),dsh312=dsh312.access(self.link),pending312=(self.core.dsh312.badge() if dsh312.access(self.link) and hasattr(self.core,'dsh312') else 0),clientVersion311='Windows 3.20.0')
         if hasattr(self.core,'auto') and self.link.permitted():packet['catalog']['webRoutes']=self.core.auto.summary(self.link.pub)
         packet['catalog']['engines']={k:[x for x in v if x['id'] in self.link.saved()['models'].get(k,[])] for k,v in packet['catalog']['engines'].items()}
         packet['catalog']['browse34']=bool(self.link.saved().get('browse34') and self.link.permitted() and self.services)
         return packet
+    def prune320(self):
+        # Only acknowledgements for short-lived team RPCs can age out.
+        # The envelope is already expired and cannot be executed again.
+        # Keep the durable stage/launch receipt independently of this ID.
+        t=now()
+        for k,until in list(self.until320.items()):
+            if until<t and k not in self.received:
+                self.seen.discard(k)
+                self.until320.pop(k,None)
     def accept(self,data):
         import storage35
+        if self.until320:self.prune320()
         if isinstance(data.get('asks'),list) and len(data['asks'])<=10 and self.link.permitted() and not (self.core.loading or self.core.probing):
             data=storage35.incoming(self,data)
         else:
@@ -230,6 +245,11 @@ class Edge(Desk):
         if r.get('op') not in ('note','cancel'):check(self.link.permitted(),'REVOKED')
         if r.get('op')=='native34':
             import owner34
+            payload=r.get('data')
+            if (r.get('action')=='team320' or (r.get('action')=='operator317' and
+                    isinstance(payload,dict) and payload.get('cmd')=='team320')):
+                if type(r.get('until')) is int and r['until']<=now()+600:
+                    self.until320[r['id']]=r['until']
             self.reads392.add(r['id'])
             asyncio.create_task(owner34.remote_native(self,r,rr));return
         if r.get('op')=='web34':
@@ -287,7 +307,8 @@ class Contact:
                 else:outgoing.append(v)
             explicit={k:v for k,v in a.access.items() if k not in a.opened392}
             p.update(left=a.left,receive=a.receive,services=a.services,access=explicit,version=a.version,
-               outbox=outgoing,acks=sorted(a.acked)[-512:],seen=list(a.seen),received={k:v for k,v in a.received.items() if k not in a.reads392})
+               outbox=outgoing,acks=sorted(a.acked)[-512:],seen=list(a.seen),until320=dict(a.until320),
+               received={k:v for k,v in a.received.items() if k not in a.reads392})
     def clear(self):
         if self.trusted:
             library392.clear(self.edge)

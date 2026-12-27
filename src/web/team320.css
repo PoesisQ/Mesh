@@ -1,0 +1,50 @@
+/* Layout stays inside the existing sheet. Status is never styled as a button. */
+.team320,.teamSummary320,.teamSeat320{display:flex;flex-direction:column;gap:16px;min-width:0;font-variant-numeric:tabular-nums}
+body .team320{font-family:"DM Sans","Noto Sans SC","MiSans","Microsoft YaHei UI",sans-serif;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.team320 [hidden]{display:none!important}
+.team320 :is(p,h3,blockquote){margin:0}
+.team320 :is(.dim,time,.teamCaption320){font-size:13px;line-height:1.6;color:var(--muted)}
+.team320 h3{font-weight:550;line-height:1.4;font-size:18px;letter-spacing:-.01em}
+.team320 .sectionHead{font-size:15px;margin-top:8px}
+.team320 blockquote,.teamSummary320,.teamSeat320,.teamSaved320{border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,transparent);padding:16px}
+.team320 blockquote{font-size:16px;line-height:1.65}
+.teamCaption320,.teamActions320,.teamMember320,.teamWhich320{display:flex;gap:8px;align-items:center}
+.teamActions320{flex-wrap:wrap}
+.teamCaption320{justify-content:space-between}
+.teamCaption320 b,.teamStatus320{font-size:14px;font-weight:530;color:var(--blue)}
+.team320 .teamMember320{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(64px,32%);gap:12px;padding-block:8px;min-height:60px}
+.team320 .teamMember320 .symbol{background:none;color:var(--muted);height:32px;width:32px;justify-self:start}
+.team320 .symbol svg{height:22px;width:22px;stroke-width:1.5}
+.teamMember320 :is(time,.teamStatus320){font-size:13px;text-align:right;line-height:1.55}
+.teamMember320:not([data-state="done"]) .teamStatus320{color:var(--muted);font-weight:430}
+.team320 .teamLabel320{display:grid;gap:4px;min-width:0;flex:1}
+.teamLabel320 b,.teamActions320 b{font-size:15px;font-weight:560}
+.teamMember320 .teamLabel320 .dim{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team320 .teamActions320 button,.team320>button:not(.item3){min-height:44px;border-radius:12px;line-height:1.4;padding:8px 16px;margin:0}
+.teamActions320 b{margin-right:auto}
+.team320 .teamActions320 .stopTeam320{margin-inline-start:auto;color:var(--muted)}
+.teamWhich320{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.team320 .teamWhich320>*{min-width:0;max-width:100%}
+.team320 textarea{min-height:96px;resize:vertical}
+.team320 label:not(.row){display:flex;flex-direction:column;gap:8px;font-size:14px}
+.team320 .teamSeat320{gap:8px}
+.team320 .teamSeat320 .teamActions320 button{padding:8px;min-width:44px;display:grid;place-items:center}
+.team320 summary{cursor:pointer;display:flex;align-items:center;gap:8px}
+.team320 summary::before{display:none}
+.team320 summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-inline:8px}
+.team320 details[open] summary::after{transform:rotate(225deg)}
+.teamSaved320[open]>*+*{margin-top:16px}
+.team320 .teamReply320{font-size:15px;line-height:1.75}
+.team320 .teamPrompt320{white-space:pre-wrap;line-height:1.75;font-size:15px;user-select:text}
+.team320 .teamActions320 .web39{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px}
+.team320 details code{display:block;overflow-wrap:anywhere;white-space:normal;user-select:text;font-size:13px}
+.team320[data-issue]::before{content:attr(data-issue);color:var(--muted);font-size:14px}
+.team320 .item3{margin:0}
+.team320 .item3 time{flex:none}
+@media(max-width:520px){
+ .team320 .teamMember320{grid-template-columns:24px minmax(0,1fr) minmax(56px,30%);gap:8px}
+ .team320 .teamMember320 .symbol{width:24px}
+ .team320 .teamLabel320 b{font-size:14px}
+ .team320 .teamActions320 button{font-size:14px;padding-inline:8px}
+ .team320 .teamSeat320 .select38{font-size:14px}
+}

@@ -163,7 +163,7 @@ window.pocket = async function (invitation) {
    if(ready(c)&&kind==='sync'){
      let asks=[];
      for(let q of c.pending.values()){if(q.accepted)continue;if((q.body35||q.op==='file'||q.attachments?.length)&&asks.length)break;asks.push(await outgoing35(c,q));if(q.body35||q.op==='file'||q.attachments?.length||asks.length===10)break}
-     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.19.0":"Web 3.19.0",supportsIndex392:true,supportsPulse316:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
+     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.20.0":"Web 3.20.0",supportsIndex392:true,supportsPulse316:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
    }
    if(c.resync316)d.resync316=true;
    const frame=await seal(c.tx,d,h);
@@ -354,7 +354,7 @@ window.pocket = async function (invitation) {
    check(ready(c)&&c.peer.grant,'NOT_SYNCED');check(c.pending.size<24,'CAPACITY');
    if(a.op==='resource310'||a.op==='dsh312'||a.op==='operator317'){
      const dsh=a.op==='dsh312',pilot=a.op==='operator317';
-     if(pilot)check(c.peer.mine316&&c.peer.operator317&&['plan','brief','mark','timeline','dispatch318'].includes(a.data.cmd),'REVOKED');
+     if(pilot)check(c.peer.mine316&&c.peer.operator317&&['plan','brief','mark','timeline','dispatch318','team320'].includes(a.data.cmd),'REVOKED');
      else if(dsh)check(c.peer.dsh312,'REVOKED');else check(c.peer.pages310&&a.data.bundle310,'REF_OLD');
      const key=id(),grant=c.peer.grant;
      return new Promise((resolve,reject)=>{

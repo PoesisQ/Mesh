@@ -79,7 +79,45 @@ async function exercise(mode,phase='waiting'){
  if(mode==='prequeue')assert.equal(events.filter(x=>x.step==='官网已有待发消息').length,9);
  console.log(mode,phase,'ms',clock.ms-1000,'clicks',clicks,'background reads',probes,'OK');
 }
+async function adoption(){
+ const fn=src.slice(src.indexOf('async function adopt397('),src.indexOf('async function run(job,token)'));
+ async function replay(urls,site='ChatGPT',match=true){
+   const url=site==='ChatGPT'?'https://chatgpt.com':'https://gemini.google.com/u/0/app';
+   const job={site,url,id:'j',baseline:'initial',phase:'unknown',new397:true};
+   const inspected=[],sent=[];
+   const chrome={tabs:{get:async tab=>{
+     assert.equal(tab,51);
+     return {url:urls.length>1?urls.shift():urls[0]}
+   }},storage:{local:{remove:async()=>{}}}};
+   const ctx=vm.createContext({URL,chrome,newTabKey:()=>'',sleep:async()=>{},
+     page:async(tab,op,p)=>{
+       assert.equal(op,'identify397');
+       inspected.push(p.url);
+       return {matched:match}
+     }});
+   vm.runInContext(fn,ctx);
+   let message='';
+   try{
+     await ctx.adopt397(51,job,async(op,data)=>{
+       assert.equal(op,'adopt397');
+       assert.equal(data.baseline,'initial');
+       sent.push(data.createdUrl);
+       return {phase:'waiting',rev:6,url:data.createdUrl}
+     },{},async()=>{});
+   }catch(e){message=e.message}
+   return {inspected,sent,message}
+ }
+ const temp='https://chatgpt.com/c/_temporary',target='https://chatgpt.com/c/abcde-12345678';
+ assert.deepEqual(await replay([temp,temp,target]),{inspected:[target],sent:[target],message:''});
+ for(const r of [await replay(['https://example.invalid/c/abcdefgh']),await replay(['https://gemini.google.com/u/1/app/abcdef12345'],'Gemini')]){
+   assert.ok(r.message);assert.deepEqual(r.inspected,[]);assert.deepEqual(r.sent,[])
+ }
+ assert.deepEqual((await replay([target],'ChatGPT',false)).sent,[]);
+ assert.deepEqual((await replay([target,temp,temp])).sent,[]);
+ console.log('fresh tab: intermediate navigation, origin, account and first-prompt checks OK');
+}
 (async()=>{
+ await adoption();
  for(const m of ['idle','probe','empty','noLabel','recoverLater','stale','stream','slow','queued','user','stop'])await exercise(m);
  await exercise('idle','unknown');
  await exercise('prequeue','ready');

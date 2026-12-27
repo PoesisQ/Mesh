@@ -365,13 +365,16 @@ async def remote_native(edge,req,rr):
             if p=='codex'and src.get('providerId')not in(None,'','openai'):p='route'
             return p in edge.services and inside(src.get('cwd'))
         action=req['action'];data=req.get('data',{})
-        if action=='operator317':
+        if action in ('operator317','team320'):
             import library392,pilot317
             def personal():
                 valid()
                 check(library392.mine(edge.link) and edge.link.ready,'REVOKED')
             personal()
-            if data.get('cmd')=='mark':
+            if action=='team320':
+                check(data.get('grant')==edge.version and not edge.core.teams320.damaged,'REVOKED')
+                result=await edge.core.teams320.worker.command(data,edge.link.pub,personal)
+            elif data.get('cmd')=='mark':
                 result=pilot317.mark(edge.core,data.get('cid'),edge)
             elif data.get('cmd')=='timeline':
                 result=pilot317.web_events(edge)
@@ -448,6 +451,6 @@ async def remote_native(edge,req,rr):
         rr.update(state='done',reply=raw)
     except Exception as exc:
         rr.update(state='refused',reason=safe_error(exc))
-    if req.get('action')in ('webRead311','dsh312','operator317') or (req.get('action')=='reference398' and isinstance(req.get('data'),dict) and req['data'].get('bundle310')):
+    if req.get('action')in ('webRead311','dsh312','operator317','team320') or (req.get('action')=='reference398' and isinstance(req.get('data'),dict) and req['data'].get('bundle310')):
         edge.changed()
     else:edge.save()

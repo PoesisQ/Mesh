@@ -226,6 +226,9 @@ class Jobs:
             intent=[a.get('new397'),a.get('review397'),a.get('fetch397')]
             if a.get('_dispatch318') is True:intent.append(True)
             out['intent397']=sha(encode(intent))
+        if '_team320' in a:
+            check(word(a['_team320']) and out.get('route396') and not a.get('review397'),'INVALID')
+            out['team320']=a['_team320']
         digest=sha(encode(out))
         if k in self.rows:
             prev=self.rows[k];check(digest==prev['payloadHash'],'DUPLICATE')
@@ -239,6 +242,10 @@ class Jobs:
         if hasattr(self,'automatic'):self.automatic.assign(out,a)
         if out.get('auto'):
             files=review397.configure(self.automatic,self.automatic.routes[out['auto']],a,out,files)
+        if out.get('team320'):
+            # This receipt belongs to the group. A route's ordinary return
+            # destination, filename list and CSV substitutions do not apply.
+            out.update(fetch34=True,names34=[],inlineTables=False,csvText=False)
         inline=inline_tables(prompt,files) if out.get('inlineTables') and site=='Gemini' else ''
         if inline:out.update(inline34=True,prompt=inline,original396=prompt)
         elif out.get('csvText') and site=='Gemini':
@@ -314,7 +321,7 @@ class Jobs:
         if cmd=='submit':
             # Internal continuations use submit() directly. Never downgrade a
             # forged one-shot request to a normal multi-round handoff.
-            check('_dispatch318' not in a and '_next397' not in a,'INVALID')
+            check('_dispatch318' not in a and '_next397' not in a and '_team320' not in a,'INVALID')
             return self.submit(a)
         if cmd=='list':
             rows=sorted(self.rows.values(),key=lambda x:-x['changed'])

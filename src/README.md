@@ -36,6 +36,15 @@
 
 ## 交付和协作
 
+3.20 的协作组将任务的发起、材料传输、模型执行和收件分开实现。要从「问 Mesh」跟到实际执行，按下面的顺序读。
+
+1. [pilot317.py](pilot317.py) 将明确的组队指令交给 [team_intent320.py](team_intent320.py)。课题、带引号的标题和调度口令分开解析。
+2. [team_endpoints320.py](team_endpoints320.py) 在每台执行电脑上解析名字，核对对话身份、设备权限和占用。选中的原生项目只在归属电脑本地解析路径。
+3. [teams320.py](teams320.py) 保存组别、任务、轮次和每步的来源。读 `launch` 看如何防止重复启动，读 `next_stage` 看并行评审和顺序接力，读 `tick` 和 `execute` 看恢复过程。
+4. [team_material320.py](team_material320.py) 从已提交的回执组成材料。大文件单独存放，查看交接详情时只需读取正文和附件摘要。
+5. [team_worker320.py](team_worker320.py) 在成员所在电脑上核验授权、接收分块，分别调用原生助手、DSH 和官网执行器。网页任务沿用同一套浏览器租约和收件检查。
+6. [web/team320.js](web/team320.js) 和 [web/team320.css](web/team320.css) 共用一套手机和桌面界面。验收入口见 [测试说明](../tests/README.md)。
+
 - [pilot317.py](pilot317.py) 负责本机凭据、意图解析与只读总结。密钥和接续位置分开写进 Vault。密钥只传给固定的 OpenAI Responses 接口，禁用重定向，发送时设置 `store=false`。意图模式通过 [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) 限定字段，另在宿主机复核字段、枚举和待发原文。总结模式只返回文本。客户端 [pilot317.js](web/pilot317.js) 从当前授权目录解析目标，复用原生编辑器、回合控制和网页交接。模型没有任意 API、命令或文件入口。
 - 远程请求走 `native34` 的临时回执。设备必须具备本人控制权限，提供密钥的电脑还需允许共享。请求发出前和结果返回时均核验授权与版本。网络超时不会自动重发付费请求。时间线单独检查官网连接的读写权限，传回状态和数量，接续位置按可见目录过滤。
 

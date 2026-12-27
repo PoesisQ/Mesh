@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from native import check
 
-VERSION='3.19.0'
+VERSION='3.20.0'
 INTERVAL=6*3600
 CHUNK=20*1024**2
 def version(s):
@@ -71,6 +71,9 @@ def download(base,d,folder,progress,get=read):
         with contextlib.suppress(OSError):tmp.unlink()
 def busy(server):
     n=server.n
+    teams=getattr(n,'teams320',None)
+    if teams and not teams.damaged and (teams.starters or teams.worker.ongoing or
+                any(not t.done() for t in teams.tasks.values())):return True
     if getattr(getattr(n,'operator317',None),'busy',None):return True
     if n.jobs or n.pendingUploads or n.panels or server.auto.progress:return True
     if server.transfer38.lock.locked():return True

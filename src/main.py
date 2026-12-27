@@ -51,6 +51,8 @@ class Server:
         node.dispatch318=dispatch318.Dispatch(node)
         node.pending37={};node.sources37={};node.turnlogs={};node.starts316={}
         node.index36=catalog36.Index(node);node.windows36=window36.Windows(node)
+        import teams320
+        node.teams320=teams320.Teams(node)
     def task(self,c):
         t=asyncio.create_task(c);self.tasks.add(t);t.add_done_callback(self.tasks.discard)
     async def action(self,a):
@@ -59,7 +61,7 @@ class Server:
         if op=='operator317':
             data=a['data']
             if who:
-                check(who in n.contacts and data.get('cmd') in ('plan','brief','mark','timeline','dispatch318'),'REVOKED')
+                check(who in n.contacts and data.get('cmd') in ('plan','brief','mark','timeline','dispatch318','team320'),'REVOKED')
                 return await pilot317.remote(n.contacts[who].edge,data)
             if data.get('cmd')=='mark':return pilot317.mark(n,data.get('cid'))
             return await n.operator317.command(data)
@@ -122,8 +124,8 @@ class Server:
             import hashlib
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
-            return dict(n.snapshot(),operator317=n.operator317.available(),resume317=pilot317.resume(n),
-                        pending312=n.dsh312.badge(),desktopVersion='3.19.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+            return dict(n.snapshot(),operator317=n.operator317.available(),team320=not n.teams320.damaged,resume317=pilot317.resume(n),
+                        pending312=n.dsh312.badge(),desktopVersion='3.20.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -377,6 +379,7 @@ class Server:
                 n.dsh312.runs313.recover()
             self.task(recover313());self.task(n.watch_loop());self.task(parcels.ingest_loop(n));self.task(self.jobs.run());self.task(self.auto.run());self.task(shared34.refresh(n))
             self.task(n.dispatch318.run())
+            self.task(n.teams320.run())
             if self.auto.wake:self.task(self.auto.wake.run())
             url=self.origin+'/#desk-'+self.secret
             replace_file(marker,url.encode())

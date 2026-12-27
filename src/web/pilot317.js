@@ -29,8 +29,10 @@ const pilot317=(()=>{
     GPT_NETWORK:'没有收到 GPT 回复。请检查电脑上的网络连接。',
     GPT_FORMAT:'无法识别 GPT 的返回格式。请换个说法或换模型。'
  }[e.message]||message(e));
- const sources=()=>[...(privateLocal()&&state.operator317?[['',state.name]]:[]),
-   ...peers().filter(c=>c.peer.mine316&&c.peer.operator317?.ready).map(c=>[c.id,c.name])];
+ const sources=()=>[...(privateLocal()&&(state.operator317||state.team320)?[['',state.name,state.operator317]]:[]),
+   ...peers().filter(c=>c.peer.mine316&&(c.peer.operator317?.ready||c.peer.operator317?.team320))
+      .map(c=>[c.id,c.name,c.peer.operator317.ready])].sort((a,b)=>Number(!!b[2])-Number(!!a[2]));
+ const teamReady=to=>to?roomOf(to)?.operator317?.team320:privateLocal()&&state.team320;
  function settings(){
    panel('Mesh 助手',d=>{
      const host=el('section','pilot317',dim('正在读取设置…'));d.append(host);
@@ -54,6 +56,7 @@ const pilot317=(()=>{
          }),'link'):div(),save));
        if(info.ready)host.append(dim('本机已记录 '+info.calls+' 次调用 · '+info.tokens.toLocaleString()+' tokens'));
        if(privateLocal())host.append(btn('自动评审权限',permissions318,'link'));
+       if(teamReady(''))host.append(btn('协作组与权限',()=>team320.open(''),'link'));
        if(info.ready)host.append(btn('问 Mesh',()=>open(),'link'))
      }
      request('',{cmd:'status'}).then(paint).catch(e=>host.replaceChildren(dim(reason(e))))
@@ -639,18 +642,20 @@ const pilot317=(()=>{
  let hostId=null;
  function open(selected=null){
    panel('问 Mesh',d=>{
-     const list=sources(),active=list.some(([x])=>x===hostId)?hostId:list[0]?.[0]||'';
+     const list=sources(),pick=selected?selected.id:hostId,active=list.some(([x])=>x===pick)?pick:list[0]?.[0]||'';
      const picker=select(list,active);
      const area=el('section','pilot317'),quick=el('div','shortcuts317'),results=el('div','results317');
      d.append(area);
      const targets=selected?[getThread(selected.id,selected.cid)].filter(Boolean):null;
      if(targets?.length)area.append(el('b','focus317',name(selected)));
      const draftKey=selected?.key||'home';
-     const box=input(selected?'例如，总结最近的分歧，给出下一步建议':'例如，哪个任务在等我批准？',drafts317.get(draftKey)||'',true);
+     const box=input(selected?'例如，让 DSH 和 Gemini 一起评审这段对话':'例如，让 Codex、DSH 和 Gemini 联审两轮：比较两种方案',drafts317.get(draftKey)||'',true);
      box.rows=2;box.maxLength=4000;
      box.oninput=()=>{if(box.value)drafts317.set(draftKey,box.value);else drafts317.delete(draftKey)};
-     const info=dim(''),controls=bar(list.length>1?picker:el('small','',list.length?'通过 '+list[0][1]+' · OpenAI API':''));controls.classList.add('via317');
-     picker.onchange=()=>{hostId=picker.value;refreshPanel=null;results.replaceChildren();info.textContent=''};
+     const info=dim(''),controls=bar(list.length>1?picker:el('small','',list.length?'由 '+list[0][1]+' 执行':''));controls.classList.add('via317');
+     const teams=btn('协作组',()=>team320.open(picker.value),'link');
+     teams.hidden=!teamReady(active);
+     picker.onchange=()=>{hostId=picker.value;teams.hidden=!teamReady(picker.value);refreshPanel=null;results.replaceChildren();info.textContent=''};
      const go=btn('提问',async()=>{
        const text=box.value.trim(),to=picker.value;
        if(!text){box.focus();return}
@@ -672,10 +677,13 @@ const pilot317=(()=>{
          const out=await request(to,{cmd:'plan',text,cid,nonce});
          if(!results.isConnected||to!==picker.value)return;
          if(attempts318.get(draftKey)?.nonce===nonce)attempts318.delete(draftKey);
-         if(!out.note318&&box.value.trim()===text)drafts317.delete(draftKey);
+         if(!out.note318&&!out.team320?.note&&box.value.trim()===text)drafts317.delete(draftKey);
          info.textContent=out.tokens?out.model+' · '+out.tokens+' tokens':'';
          const pane=div();results.replaceChildren(pane);
-         if(out.dispatch318){
+         if(out.team320){
+           if(out.team320.job&&box.value.trim()===text)box.value='';
+           team320.show(pane,to,out.team320)
+         }else if(out.dispatch318){
            if(box.value.trim()===text)box.value='';
            reviews318(pane,to,out.dispatch318)
          }else if(out.note318){
@@ -690,7 +698,7 @@ const pilot317=(()=>{
      },'primary');
      controls.append(go);
      box.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();go.click()}};
-     if(list.length)area.append(box,controls,dim('可按授权送审一轮，或持续到你叫停。说「停止持续评审」会保留原研究。'));
+     if(list.length)area.append(box,controls,dim('一起评审或依次接力。可指定轮数，也可说「持续到我叫停」。'));
      else area.append(dim(privateLocal()?'在这台电脑配置 OpenAI API 后，就可以直接说想做什么。':'没有可用的 GPT 连接。请让配置了 API 的电脑保持在线。'));
      const local=(action,prompt='')=>async()=>{
        if(go.disabled)return;
@@ -704,6 +712,7 @@ const pilot317=(()=>{
        refreshPanel=null;info.textContent='';
        const pane=div();results.replaceChildren(pane);reviews318(pane,picker.value)
      },'link'));
+     quick.append(teams);
      if(selected&&list.length)quick.prepend(btn('总结这段',local('summarize','总结这段对话的最新进展'),'link'));
      area.append(quick,info,results);
      if(privateLocal())area.append(btn('助手设置',settings,'link'));

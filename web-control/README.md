@@ -1,8 +1,10 @@
 # Mesh · 官网执行
 
-这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.19.0**，与 Mesh 3.19.0 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
+这是连接 ChatGPT 和 Gemini 的浏览器扩展，版本 **3.20.0**，与 Mesh 3.20.0 一起使用。版本号按组件独立递增。Windows 安装目录的 `web-control` 和 [独立扩展包](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Web-Control.zip) 都可以使用，选其中一份即可。
 
 ## 接入一段对话
+
+参加「协作组」时，ChatGPT 和 Gemini 都可以起草、复核和修订。已有对话按所在浏览器和原网址核对。新对话发送后，扩展会等官网跳转完成，核对账号路径和第一条提问，再登记新地址。短暂跳转时只检查原标签。不要因为在等地址就再次提交。详见 [协作组](https://github.com/PoesisQ/Mesh/blob/main/docs/协作组.md)。
 
 1. 打开 Windows 工作台。新装后至少正常启动一次，让程序为当前用户登记本机连接。
 2. 在平时登录官网的浏览器配置里打开 `chrome://extensions` 或 `edge://extensions`。开启开发者模式，选择「加载已解压的扩展」，找到直接包含 `manifest.json` 的目录。独立下载的 ZIP 需要先解压到长期保留的位置。
