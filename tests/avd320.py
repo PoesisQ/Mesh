@@ -77,8 +77,8 @@ async def partner(one,two):
 
 async def run(exe,relay):
     if (os.environ.get('MESH_DISPOSABLE_AVD')!='yes' or serial!='emulator-5584'
-            or shell('getprop','ro.kernel.qemu')!='1' or '3.20.1' not in shell('dumpsys','package',pkg)):
-        raise RuntimeError('Requires the disposable Mesh 3.20.1 emulator')
+            or shell('getprop','ro.kernel.qemu')!='1' or '3.21.0' not in shell('dumpsys','package',pkg)):
+        raise RuntimeError('Requires the disposable Mesh 3.21.0 emulator')
     Path('reports').mkdir(exist_ok=True)
     shell('pm','clear',pkg)
     shell('input','keyevent','KEYCODE_WAKEUP')

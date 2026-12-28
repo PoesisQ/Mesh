@@ -49,17 +49,18 @@ async function update(force=false){
     let next=await api({op:'state',tag:force?undefined:state?.tag});if(n!==slot||next.unchanged)return;
     if(state)for(const before of state.contacts||[]){
       const after=next.contacts.find(c=>c.id===before.id);
-      if(before.peer?.grant&&before.peer.grant!==after?.peer?.grant)clearReader392(before.id)
+      const grant=before.peer?.grant||before.held321;
+      if(grant&&grant!==(after?.peer?.grant||after?.held321))clearReader392(before.id)
     }
     state=next;sync38(next);
-    let sig=JSON.stringify([view,state.live,state.serial,state.pending312,state.fault,state.usb,prompts395().map(t=>[t.id,t.cid,t.chat.execution.inbox395.id]),state.contacts.map(c=>[c.id,c.state,c.peer.grant,c.peer.turns,c.trusted,c.peer.official311,c.grant?.webRead311,c.peer.dsh312,c.peer.pending312,c.grant?.dsh312]),state.me.loading]);
+    let sig=JSON.stringify([view,state.live,state.serial,state.pending312,state.fault,state.usb,prompts395().map(t=>[t.id,t.cid,t.chat.execution.inbox395.id]),state.contacts.map(c=>[c.id,c.state,c.peer.grant,c.held321,c.peer.turns,c.trusted,c.peer.official311,c.grant?.webRead311,c.peer.dsh312,c.peer.pending312,c.grant?.dsh312]),state.me.loading]);
     if(force||sig!==signature){signature=sig;render();if(refreshPanel)refreshPanel()}
   }finally{polling=false}
 }
 async function act(a,s='已更新',leave=true,file){
   let v=await api(a,file);if(leave)close();await update(true);if(s)tip(s);return v
 }
-function viewTo(v){if(modal.open)close();dismiss38();const change=view!==v;view=v;render();if(change)pour38(main);window.scrollTo(0,0)}
+function viewTo(v){if(view==='thread'&&v!=='thread')leave321();if(modal.open)close();dismiss38();const change=view!==v;view=v;rememberView321();render();if(change)pour38(main);window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>viewTo(b.dataset.view));
 $('#brand').onclick=e=>{e.preventDefault();viewTo('home')};$('#settings').onclick=()=>settings();
 const logoPhone='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="3" width="16" height="26" rx="4"/><path d="M13 6h6m-6 19h6"/></svg>';
@@ -639,7 +640,11 @@ async function start(){
    api=await window.pocket(token)
  }
  await loadBook();await update(true);initExchanges();initJobs32();await takeIn();ready38();window.kiwiAndroid39?.ready();updates314.start();
+ if(state.pocket&&!token){
+   if(document.readyState==='loading'||typeof restoreView321!=='function')document.addEventListener('DOMContentLoaded',()=>restoreView321(),{once:true});
+   else restoreView321()
+ }
  timer=setInterval(()=>{if(blocked||document.hidden)return;update().catch(e=>{if(e.message==='NETWORK'){close();main.replaceChildren(empty(message(e)));signature=''}})},850);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!blocked)update(true).catch(()=>{})})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!blocked)update(!state?.pocket).catch(()=>{})})
 }
 start().catch(e=>{if(window.kiwiAndroid39)return window.kiwiAndroid39.welcome(e);main.replaceChildren(intro('Mesh','加入网格'),empty(message(e.name==='NotSupportedError'?'UNSUPPORTED':e)));$('#settings').hidden=true;$('#tabs').hidden=true});

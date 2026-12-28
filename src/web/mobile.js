@@ -163,7 +163,7 @@ window.pocket = async function (invitation) {
    if(ready(c)&&kind==='sync'){
      let asks=[];
      for(let q of c.pending.values()){if(q.accepted)continue;if((q.body35||q.op==='file'||q.attachments?.length)&&asks.length)break;asks.push(await outgoing35(c,q));if(q.body35||q.op==='file'||q.attachments?.length||asks.length===10)break}
-     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.20.1":"Web 3.20.1",supportsIndex392:true,supportsPulse316:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
+     d.data={catalog:{clientVersion311:window.kiwiAndroid39?"Android 3.21.0":"Web 3.21.0",supportsIndex392:true,supportsPulse316:true,block398:524288,grant:c.grant,engines:{},receive:true,turns:0,chats:[],maxTransfer:Number.MAX_SAFE_INTEGER},asks,receipts:[...c.receipts.values()].slice(0,24),acks:[...c.acks].slice(-512)}
    }
    if(c.resync316)d.resync316=true;
    const frame=await seal(c.tx,d,h);
@@ -191,7 +191,9 @@ window.pocket = async function (invitation) {
        check(Array.isArray(p)&&p.length===4&&p[0]===row.id&&p[1]===row.rev&&typeof p[3]==='string');
        return {...row,progress316:p[2],stream:p[3]}
      });
-     c.peer={...c.peer,chats};serial++
+     if(chats.some((r,i)=>r.stream!==c.peer.chats[i].stream||JSON.stringify(r.progress316)!==JSON.stringify(c.peer.chats[i].progress316))){
+       c.peer={...c.peer,chats};serial++
+     }
    }
    if(ready(c)&&d.data){
      let x=d.data;
@@ -200,7 +202,8 @@ window.pocket = async function (invitation) {
        for(const op of reading310.values())if(op.c===c)op.finish(null,'REVOKED');
        for(const ev of history)if(ev.peerId===c.pub&&ev.kind==='native34')delete ev.answer;
      }
-     c.peer=x.catalog;c.base316=d.base316;c.resync316=false;serial++;
+     if(x.asks.length||x.receipts.length||JSON.stringify(x.catalog)!==JSON.stringify(c.peer))serial++;
+     c.peer=x.catalog;c.base316=d.base316;c.resync316=false;
      let changed=false;
      for(let k of x.acks)if(c.receipts.delete(k))changed=true;
      for(let r of x.receipts){
@@ -278,7 +281,7 @@ window.pocket = async function (invitation) {
    if(dirty)await transmit(c)
  }
  const push=fn=>{chain=chain.then(fn).catch(()=>{fault='PACKET'})};
- let alone316=false;
+ let alone316=false,lastRx321=0,probe321=0;
  async function tick(){
    if(saved.managed&&alone316){
      if(live&&!stop&&ws.readyState===1&&now()-lastAnn>=25){lastAnn=now();ws.send('@ping')}
@@ -298,6 +301,7 @@ window.pocket = async function (invitation) {
    s.onopen=()=>{if(!saved.managed)opened()};
    s.onmessage=e=>{
      if(ws!==s||stop)return;
+     lastRx321=now();clearTimeout(probe321);probe321=0;
      if(saved.managed&&e.data.startsWith('@')){
        if(e.data.startsWith('@{')){const info=JSON.parse(e.data.slice(1));if(info.ready){alone316=!!info.alone;opened()}}
        if(e.data==='@alone')alone316=true;
@@ -307,7 +311,7 @@ window.pocket = async function (invitation) {
      let i=e.data.indexOf('|');push(()=>consume(e.data.slice(0,i),e.data.slice(i+1)))
    };
    s.onclose=e=>{
-     clearTimeout(timer39);if(ws!==s)return;live=false;
+     clearTimeout(timer39);if(ws!==s)return;live=false;clearTimeout(probe321);probe321=0;
      if(saved.managed&&e.code===4003){fault='PAIR_REMOVED';stop=true;return}
      if(saved.managed&&e.code===4001){fault='DUPLICATE316';stop=true;return}
      fault=e.code===4029?'COMMUNITY_BUSY':'WAIT_LINK';
@@ -318,9 +322,19 @@ window.pocket = async function (invitation) {
  connect();setInterval(()=>push(tick),750);
  function resume33(){
    if(stop||document.hidden)return;
-   for(const c of peers.values())if(now()-(c.resumed316||0)>=15){c.resumed316=now();c.resync316=true}
-   if(ws.readyState===1&&[...peers.values()].some(c=>now()-c.last>18&&now()-c.seenAt>18))ws.close();
-   if(ws.readyState>1)connect();else{lastAnn=0;push(tick)}
+   if(ws.readyState>1){if(fault!=='COMMUNITY_BUSY')connect();return}
+   if(ws.readyState!==1||!live||probe321)return;
+   // All peers use one socket. A sleeping secondary computer is not
+   // evidence that the current connection is dead. Probe the channel.
+   if(lastRx321&&now()-lastRx321>12&&(saved.managed||[...peers.values()].some(c=>c.last))){
+     const socket=ws;
+     if(saved.managed)socket.send('@ping');
+     probe321=setTimeout(()=>{
+       probe321=0;
+       if(ws===socket&&!stop&&!document.hidden&&socket.readyState===1)socket.close()
+     },5200)
+   }
+   if(now()-lastAnn>=2){lastAnn=0;push(tick)}
  }
  document.addEventListener('visibilitychange',resume33);
  window.addEventListener('online',resume33);window.addEventListener('pageshow',resume33);
@@ -328,6 +342,9 @@ window.pocket = async function (invitation) {
    return {pocket:true,managed316:!!saved.managed,live,name:saved.name,selfId:pub,room:room.slice(0,8).toUpperCase(),kind:location.hostname==='127.0.0.1'?'local':'web',fault,serial,now:now(),
       files:[...files.values()].reverse().map(({data,...e})=>e),me:{engines:{},chats:[],services:[],errors:{}},history,
       contacts:[...peers.values()].map(c=>({id:c.pub,name:c.name,last:c.last,online:online(c),trusted:trusted(c),code:trusted(c)?'':c.code,
+      // Only identifies an already rendered personal view. No stale catalog
+      // or permission is returned, and every action still checks ready(c).
+      held321:!stop&&!online(c)&&trusted(c)&&c.other&&c.peer?.mine316?c.peer.grant:null,
       state:!online(c)?'offline':saved.trust[c.pub]===false?'blocked':!trusted(c)?'confirm':ready(c)?'paired':'pending',peer:ready(c)?c.peer:{},progress398:ready(c)?Object.fromEntries([...(c.assembling||[])].map(([id,v])=>[id,v.unit*v.pieces.length])):{},grant:{access:{},models:{}}}))}
  }
  async function api(a,file){
@@ -352,9 +369,9 @@ window.pocket = async function (invitation) {
      saved.trust[c.pub]=a.op==='trust';if(!trusted(c))forget(c);await dbop('current',saved);await persist31();await transmit(c);return
    }
    check(ready(c)&&c.peer.grant,'NOT_SYNCED');check(c.pending.size<24,'CAPACITY');
-   if(a.op==='resource310'||a.op==='dsh312'||a.op==='operator317'){
-     const dsh=a.op==='dsh312',pilot=a.op==='operator317';
-     if(pilot)check(c.peer.mine316&&c.peer.operator317&&['plan','brief','mark','timeline','dispatch318','team320'].includes(a.data.cmd),'REVOKED');
+   if(a.op==='reading321'||a.op==='resource310'||a.op==='dsh312'||a.op==='operator317'){
+     const reading=a.op==='reading321',dsh=a.op==='dsh312',pilot=a.op==='operator317';
+     if(reading)check(c.peer.reading321,'OLD_VERSION');else if(pilot)check(c.peer.mine316&&c.peer.operator317&&['plan','brief','mark','timeline','dispatch318','team320'].includes(a.data.cmd),'REVOKED');
      else if(dsh)check(c.peer.dsh312,'REVOKED');else check(c.peer.pages310&&a.data.bundle310,'REF_OLD');
      const key=id(),grant=c.peer.grant;
      return new Promise((resolve,reject)=>{
@@ -365,7 +382,7 @@ window.pocket = async function (invitation) {
          try{resolve(JSON.parse(r.reply))}catch{reject(Error('BAD_FILE'))}
        }
        reading310.set(key,{c,finish});
-       c.pending.set(key,{id:key,op:'native34',action:pilot?'operator317':dsh?'dsh312':'reference398',grant,until:now()+(pilot?85:dsh?100:180),data:a.data});
+       c.pending.set(key,{id:key,op:'native34',action:reading?'reading321':pilot?'operator317':dsh?'dsh312':'reference398',grant,until:now()+(pilot?85:dsh?100:180),data:a.data});
        transmit(c).catch(()=>finish(null,'NETWORK'))
      })
    }

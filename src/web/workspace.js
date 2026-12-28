@@ -250,7 +250,7 @@ function activity(){
 
 function enterThread(id,cid){
  if(modal.open)close();if(view!=='thread')lastView=view;
- threadKey={id,cid};main.replaceChildren();viewTo('thread');pilot317.mark(id,cid)
+ leave321();threadKey={id,cid};main.replaceChildren();viewTo('thread');pilot317.mark(id,cid)
 }
 const thoughtNames={minimal:'很低',low:'低',medium:'中等',high:'高',xhigh:'超高',max:'最高'};
 function modelName(t){
@@ -404,9 +404,19 @@ function recoverThread316(peer,key){
 }
 function threadScreen(){
  let t=threadKey&&getThread(threadKey.id,threadKey.cid);
+ const reader=threadKey?.reader321;
+ if(!t&&reader?.grant&&reader.frame.isConnected&&lookup(threadKey.id)?.held321===reader.grant){
+   if(!main.querySelector('.reconnecting321'))main.querySelector('.threadTools')?.prepend(el('span','phase394 reconnecting321','正在重连'));
+   return
+ }
  let old=main.querySelector('.messages3'),oldTools=main.querySelector('.threadTools'),gap=old?old.scrollHeight-old.scrollTop-old.clientHeight:0,y=old?.scrollTop;
  old?.unfollow316?.();
- main.replaceChildren();main.dataset.mode='thread';
+ if(!t)leave321();
+ const keep=threadKey?.reader321?.frame;
+ if(keep?.isConnected&&t&&(!t.id||roomOf(t.id)?.grant===threadKey.reader321.grant)){
+   for(const child of [...main.children])if(child!==keep)child.remove()
+ }else main.replaceChildren();
+ main.dataset.mode='thread';
  if(!t){
    if(modal.open){close();delete modal.dataset.thread}
    const peer=threadKey?.id&&lookup(threadKey.id);
@@ -427,6 +437,7 @@ function threadScreen(){
  const progress=progressView316(t,old);
  if(progress?.classList.contains('live316')&&!c.execution?.inbox395&&!c.execution?.stopping){
    tools.append(btn('看进展 ↓',()=>{
+     if(threadKey.reader321?.showing)threadKey.reader321.showLive();
      list.unfollow316?.();
      const view=list.getBoundingClientRect(),box=progress.getBoundingClientRect();
      if(box.top>=view.top&&box.top<view.bottom)progress.open=true;
@@ -439,7 +450,7 @@ function threadScreen(){
  head39(t,nav,top,tools,oldTools);
  let list=el('article','messages3');
  if(c.limited)list.append(dim('仅显示最近的消息。'));
- const prior=[...(old?.querySelectorAll('.utterance:not(.active3)')||[])];
+ const prior=threadKey.reader321?.showing?[]:[...(old?.querySelectorAll('.utterance:not(.active3)')||[])];
  const prompt=c.running&&c.progress316?.prompt;
  const ended=progress&&!c.running&&!c.execution?.external&&c.rows.at(-1)?.role==='agent'&&!c.execution?.interrupted;
  c.rows.forEach((r,i)=>{
@@ -466,9 +477,11 @@ function threadScreen(){
    const e=state.history.findLast(e=>e.chat===c.id&&['accepted','running'].includes(e.state)&&(!t.id||e.peerId===t.id));
    if(e&&!tools.querySelector('button.danger'))foot.append(btn('停止本轮',()=>act({op:t.id?'interrupt':'cancel',to:t.id,id:e.id},'已请求停止'),'danger'))
  }
- main.append(nav,tools,list,foot);
+ if(keep?.isConnected){keep.before(nav,tools);keep.after(list,foot)}
+ else main.append(nav,tools,list,foot);
  fit39();
  if(oldTools)tools.scrollLeft=oldTools.scrollLeft;
+ if(mount321(t,list,tools,gap,y))return;
  if(gap>90)list.scrollTop=y;
  else follow316(list)
 }

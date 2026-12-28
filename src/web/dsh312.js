@@ -8,7 +8,7 @@ function watch312(to,host){
  let active=true;
  const alive=()=>active&&host.isConnected&&(!to||peers312().some(o=>o[0]===to));
  clean.push(()=>active=false);
- if(to)refreshPanel=()=>{if(active&&!alive()){
+ if(to)refreshPanel=()=>{if(lookup(to)?.held321)return;if(active&&!alive()){
    active=false;host.replaceChildren(dim('电脑已离线或关闭了 DSH 权限。'));
    if(lookup(to)?.state==='paired'||!lookup(to)?.trusted){for(const key of drafts312.keys())if(key.startsWith(to+'|'))drafts312.delete(key)}
    else host.append(btn('离线信箱',mail313))
@@ -177,26 +177,33 @@ function chat312(route,s){
    for(const m of rows){
     if(m.role==='tool'||m.role==='result'){
       const label=m.role==='tool'?m.text.split('\n')[0]:'工具结果';
-      out.append(el('details','tool312',el('summary','',label,messageTime316(m.time)),el('pre','plain311',m.text)));continue
+      const tool=el('details','tool312',el('summary','',label,messageTime316(m.time)),el('pre','plain311',m.text));
+      tool.record321=m;out.append(tool);continue
     }
     const who=m.role==='user'?'你':m.role==='assistant'?'DSH':'状态';
     const item=el('article','turn311 '+m.role,bar(el('b','',who,messageTime316(m.time)),action39('copy','复制消息',()=>copy39(m.text))),m.role==='user'?userMath3111(m.text):text3102(m.text));
+    item.record321=m;
     if(m.role==='assistant')item.append(btn('转交',()=>assign({text:m.text}),'link'));
     out.append(item)
    }
    return out
   }
-  const earlier=btn('读取更早',async()=>{
+  const readPage=opts=>join321(part=>ask('read',{...opts,...part}),'rows');
+  const reader=paged321('dsh/'+id,feed,alive,()=>before,previous);
+  if(to)rememberLayer321({row:'dsh',id:to,key,modern:route.modern,sid,title:s.title});
+  const earlier=btn('读取更早',previous,'link');
+  async function previous(){
    if(!before)return;
    const pos=before;
    try{
-    const p=await ask('read',{before:pos});
+    const p=await readPage({before:pos});
     if(!alive()||before!==pos)return;
     const top=feed.scrollTop,h=feed.scrollHeight;
     offset=[...p.rows,...offset];before=p.more;earlier.hidden=!before;
-    feed.insertBefore(display(p.rows),earlier.nextSibling);feed.scrollTop=top+feed.scrollHeight-h
+    feed.insertBefore(display(p.rows),earlier.nextSibling);feed.scrollTop=top+feed.scrollHeight-h;
+    await reader.update()
    }catch(e){error.textContent=why312(e)}
-  },'link');
+  }
   earlier.hidden=true;feed.append(earlier);
   function detail(p){
     const opt=p.current||p.model?.next||p.model?.lastUsed;
@@ -234,15 +241,17 @@ function chat312(route,s){
     const first=p.rows[0]?.seq;
     if(first!==undefined&&offset.length)offset=offset.filter(m=>m.seq<first);
     earlier.hidden=!before;feed.replaceChildren(earlier,last.length||offset.length?display([...offset,...last]):empty(p.running?'等待第一条回复…':'从下方发出第一条消息'));
-    feed.scrollTop=bottom?feed.scrollHeight:oldTop
+    feed.scrollTop=bottom?feed.scrollHeight:oldTop;
+    reader.update()
    }
   }
   async function load(force=false){
+    if(to&&lookup(to)?.held321){schedule();return}
     if(!alive())return;
     if((busy||actions||document.hidden)&&!force){schedule();return}
     const seq=++epoch;busy=true;
     try{
-      const p=await ask('read',!force&&mode==='idle'&&cursor!==undefined?{cursor,when,estimate:true}:{estimate:force||mode!=='running'});
+      const p=await readPage(!force&&mode==='idle'&&cursor!==undefined?{cursor,when,estimate:true}:{estimate:force||mode!=='running'});
       if(!alive()||seq!==epoch)return;
       refresh(p);mode=(p.running||p.pending.length||p.queue.length)?'running':'idle';
       if(error.dataset.fetch){error.textContent='';delete error.dataset.fetch}
@@ -297,7 +306,7 @@ function chat312(route,s){
    }finally{area.readOnly=false;draft.sending=false;actions--;if(alive())schedule(1200)}
   }
   tools.append(status,model,btn('用量',()=>usage313(to,key),'link'),btn('一起研究',()=>studio313(to,key,sid),'link'),btn('刷新',()=>load(true),'link'),cancel);
-  host.append(tools,feed,wait,queue,el('div','cmd312'),error,notice,chips,area,files,bar(btn('附件',()=>files.click(),'link'),stats,row(steer,send)));
+  host.append(tools,reader.wrap,wait,queue,el('div','cmd312'),error,notice,chips,area,files,bar(btn('附件',()=>files.click(),'link'),stats,row(steer,send)));
   ask('models').then(opt=>{if(alive()){detail(opt);if(!opt.configured&&!opt.models.length)error.textContent='没有可用模型，请在目标电脑登录 DSH。'}}).catch(()=>{});
   load(true)
  })
@@ -414,13 +423,23 @@ function usage313(preferred='',source=''){
    const opts=devices313();
    if(!opts.length){d.append(dim('请先连接一台已授权的电脑。'));return}
    const host=select(opts,preferred),page=el('section','usage313'),err=dim('');
-   let ver=0;
+   let ver=0,history=false;
+   const show=quotaPane321(host,page);
+   const tabs=el('div','switch321');
+   const choose=value=>{
+    history=value;ver++;show.cancel();
+    for(const b of tabs.children)b.setAttribute('aria-pressed',b===tabs.children[Number(value)]);
+    err.textContent='';
+    return value?show():load(false)
+   };
+   tabs.append(btn('当前用量',()=>choose(false),'link'),btn('额度变化',()=>choose(true),'link'));
    const load=async refresh=>{
     const to=host.value,i=++ver;
     page.replaceChildren(dim('正在向三家助手查询…'));err.textContent='';
     try{
      const v=await client312(to)('usage313',{source:to===preferred?source:'',refresh});
      if(i!==ver||!page.isConnected)return;
+     if(history)return show();
      page.replaceChildren();
      for(const [p,title] of [['dsh','DSH'],['codex','Codex'],['agy','Antigravity']]){
        const o=v[p],box=el('section','metric313',row(reviewIcon(title),el('b','',title),dim(o.at?(o.unavailable?'上次 ':'')+when(o.at):'暂不可用')));
@@ -445,7 +464,8 @@ function usage313(preferred='',source=''){
      page.append(dim('使用目标电脑上的 CLI 账号。模型分组与重置时间以各家返回值为准。'))
     }catch(e){if(ver===i){page.replaceChildren();err.textContent=why312(e)}}
    };
-   host.onchange=()=>load(false);d.append(bar(host,btn('刷新',()=>load(true),'link')),page,err);load(false)
+   host.onchange=()=>choose(history);const top=bar(host,btn('刷新',()=>load(true),'link'));top.classList.add('quotaTop321');d.append(top,tabs,page,err);choose(false);
+   refreshPanel=()=>{if(host.value&&!devices313().some(([id])=>id===host.value)){ver++;show.cancel();page.replaceChildren(dim('电脑离线或权限已变化。'))}}
  })
 }
 

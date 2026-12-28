@@ -75,7 +75,7 @@ def meta(q,tid):
 def page(q,tid,count=64,cursor=None):
     return q.call('thread/turns/list',params(tid,count,cursor),timeout=55)
 def read(q,tid,need=120):
-    t=meta(q,tid);rows=[];cursor=None;seen=set();last={}
+    t=meta(q,tid);pages=[];count=0;cursor=None;seen=set();last={}
     while True:
         try:p=page(q,tid,64,cursor)
         except Problem as exc:
@@ -85,14 +85,16 @@ def read(q,tid,need=120):
             p=dict(data=t.get('turns',[])[::-1])
         turns=p['data']
         if turns and not cursor:last=turns[0]
-        rows=final_rows(dict(turns=turns[::-1]),True)+rows
+        chunk=final_rows(dict(turns=turns[::-1]),True)
+        pages.append(chunk);count+=len(chunk)
         cursor=p.get('nextCursor')
-        if not cursor or len(rows)>=need:break
+        if not cursor or (need is not None and count>=need):break
         check(cursor not in seen,'STALE')
         seen.add(cursor)
     import ownership37,decisions395
     pending=None
-    if last and need>1:
+    rows=[r for chunk in reversed(pages) for r in chunk]
+    if last and need is not None and need>1:
         # Summary mode strips agentMessage.questions. Fetch the last turn
         # only, and project the structured fields without tool transcripts.
         with contextlib.suppress(Problem):

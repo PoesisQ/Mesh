@@ -395,6 +395,8 @@ print(json.dumps([path,os.stat(path).st_size]))
         return dict(current=current,models=models(raw),configured=bool(raw.get('routable',raw.get('routableProviders'))))
 
     async def history(self,sid,a):
+        from reading321 import paragraph
+        if a.get('part321'):return paragraph(self,sid,a)
         before=a.get('before')
         check(before is None or type(before)is int and before>=0,'INVALID')
         page=dict(maxMessages=30)
@@ -426,7 +428,7 @@ print(json.dumps([path,os.stat(path).st_size]))
             length+=len(rows[i]['text'])
             if length>260000:
                 if i==len(rows)-1:
-                    rows[i]['text']=rows[i]['text'][:259950]+'\n〔本条过长，仅显示开头〕'
+                    if not a.get('chunks321'):rows[i]['text']=rows[i]['text'][:259950]+'\n〔本条过长，仅显示开头〕'
                     i-=1
                 first=rows[i+1].get('seq')or first
                 rows=rows[i+1:];data['hasMore']=True
@@ -434,7 +436,7 @@ print(json.dumps([path,os.stat(path).st_size]))
         more=first if data.get('hasMore') and first and (before is None or first<before) else None
         if before is None and not self.modern and not status['running'] and a.get('cursor')==max(seqs,default=-1):
             return dict(unchanged=True,**status)
-        return dict(rows=rows,more=more,usage=v.get('tokenUsage'),permissions=v.get('permissions'),
+        return dict(rows=paragraph(self,sid,a,rows),more=more,usage=v.get('tokenUsage'),permissions=v.get('permissions'),
                     model=v.get('modelSelection'),title=v.get('title'),jobs=self.jobs.get(sid,[]),
                     cursor=data.get('cursor',max(seqs,default=-1)),**status)
 
@@ -505,7 +507,7 @@ class Manager:
         self.hosts={};self.discovery=discovery;self.n=n;self.cache={};self.mutex=asyncio.Lock();self.tasks={}
         from usage313 import Usage
         from rounds313 import Runs
-        self.usage313=Usage()
+        self.usage313=Usage(n)
         self.runs313=Runs(self) if hasattr(n,'vault') else None
     def badge(self):
         return sum(len(h.pending)for h in self.hosts.values())
@@ -535,6 +537,10 @@ class Manager:
     async def command(self,a,valid=lambda:None,link=None):
         active=None
         valid()
+        if isinstance(a,dict) and a.get('mode')=='quota321':
+            import library392
+            check(link is None or library392.mine(link),'REVOKED')
+            return self.usage313.ledger.digest(a,int(time.time()))
         if isinstance(a,dict) and a.get('mode') in ('usage313','run313','runs313','status313','stop313'):
             if not self.cache:self.cache=await asyncio.to_thread(self.discovery)
             valid()

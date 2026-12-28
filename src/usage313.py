@@ -82,8 +82,24 @@ def estimate(usage,model):
     return dict(low=round(full/2,6),high=round(full,6),tokens=sum(v),currency='CNY',model=model['model'])
 
 class Usage:
-    def __init__(self):
+    def __init__(self,node=None):
+        import quotas321
+        self.ledger=quotas321.Ledger(node)
         self.cache={};self.busy={}
+    async def monitor(self,manager):
+        import quotas321
+        await asyncio.sleep(8)
+        while True:
+            if self.ledger.enabled:
+                if not self.ledger.data.get('imported'):
+                    with contextlib.suppress(Exception):
+                        now=int(time.time())
+                        self.ledger.backfill(await asyncio.to_thread(quotas321.recent,now),now)
+                with contextlib.suppress(Exception):
+                    if not manager.cache:manager.cache=await asyncio.to_thread(manager.discovery)
+                    for key in list(manager.cache) or ['']:
+                        if self.ledger.enabled:await self.query(manager,dict(source=key))
+            await asyncio.sleep(900)
     async def query(self,manager,a):
         root=manager.n.root/'discovery'/'usage313'
         root.mkdir(parents=True,exist_ok=True)
@@ -100,4 +116,6 @@ class Usage:
                 return self.cache[k]
             except Exception:return dict(old,unavailable=True)
         c,g,d=await asyncio.gather(sample('codex',codex,root),sample('agy',agy,root),sample('dsh',deep,key,manager.cache.get(key)))
-        return dict(codex=c,agy=g,dsh=d,source=key)
+        result=dict(codex=c,agy=g,dsh=d,source=key)
+        if key in manager.cache or not key:self.ledger.observe(result,int(time.time()))
+        return result

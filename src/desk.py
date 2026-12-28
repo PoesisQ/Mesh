@@ -254,7 +254,7 @@ class Desk:
         rows,progress=turnlog.display(self,c,rows,owner34.runtime(self,c['id']),execution)
         return dict(execution=execution,progress316=progress,updated=c.get('updated',0),outputs=c.get('outputs',[])[:36],intake=bool(c.get('intake')) and not peer,
             id=c['id'],provider=c['provider'],title=c['title'],rev=c['rev'],model=c['model'],effort=c['effort'],
-            watching=bool(c.get('watch')),readonly=c['readonly'],running=c['id'] in self.locks,stream=self.streams.get(c['id'],''),rows=rows,limited=len(c['rows'])>len(rows),
+            watching=bool(c.get('watch')),readonly=c['readonly'],running=c['id'] in self.locks,stream=self.streams.get(c['id'],''),rows=rows,limited=rows!=c['rows'],
             access=self.access.get(c['id'],'none'),last=c['last'])
     def export(self):
         self.active()

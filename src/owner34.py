@@ -416,6 +416,15 @@ async def remote_native(edge,req,rr):
         elif action=='reference398':
             import references398
             result=await references398.fetch(edge,data,valid)
+        elif action=='reading321':
+            import reading321,references398
+            def authorized321():
+                valid()
+                check(data.get('cid') in edge.access,'REVOKED')
+            result,refs=await reading321.fetch(edge.core,data,authorized321)
+            if refs:
+                references398.remember(edge,data['cid'],refs)
+                if 'refPage' in refs:result['refPage']=refs['refPage']
         elif action=='history':
             cid=data.get('cid')
             check(cid in edge.access,'REVOKED')
@@ -451,6 +460,6 @@ async def remote_native(edge,req,rr):
         rr.update(state='done',reply=raw)
     except Exception as exc:
         rr.update(state='refused',reason=safe_error(exc))
-    if req.get('action')in ('webRead311','dsh312','operator317','team320') or (req.get('action')=='reference398' and isinstance(req.get('data'),dict) and req['data'].get('bundle310')):
+    if req.get('action')in ('reading321','webRead311','dsh312','operator317','team320') or (req.get('action')=='reference398' and isinstance(req.get('data'),dict) and req['data'].get('bundle310')):
         edge.changed()
     else:edge.save()

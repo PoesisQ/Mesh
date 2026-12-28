@@ -11,7 +11,7 @@ def main():
  a=argparse.ArgumentParser()
  a.add_argument('--init',action='store_true')
  a.add_argument('--publish',action='store_true')
- a.add_argument('--version',default='3.20.1')
+ a.add_argument('--version',default='3.21.0')
  a.add_argument('--packages',type=Path,default=root/"dist")
  arg=a.parse_args()
  assert os.name=='nt'
@@ -38,14 +38,14 @@ def main():
  for asset in (root/'src/web').iterdir():
   if asset.is_file() and (out/asset.name).read_bytes()!=asset.read_bytes():
    raise ValueError('Sync the website before signing: '+asset.name)
- release={'format':1,'version':version,'note':'在「问 Mesh」里指定助手、设备和轮数，或让他们持续互评。跨电脑组队时会说明哪边还没授权。授权后点「重试」即可，不用重新填写。'}
+ release={'format':1,'version':version,'note':'长对话支持目录、滑动跳转和接着读。手机切回前台保留原页，短暂断线时可以继续看当前内容。在「用量」里查看额度变化。电脑和手机请一起更新。'}
  for platform,ext in [('android','apk'),('windows','exe')]:
   data=(arg.packages/f'Mesh-{version}.{ext}').read_bytes()
   if platform=='android':
    assert data.startswith(b'PK') and len(data)<24*1024*1024
    with zipfile.ZipFile(arg.packages/f'Mesh-{version}.apk')as z:
     assert z.testzip() is None
-    for f in ('you.js','you.css','desk.js','updates314.js','updates314.css','flow.js','mobile.js','reader39.js','reader39.css','highlight3151.js','highlight3151.txt','workspace.js','compose396.js','webjobs.js','official311.js'):
+    for f in ('you.js','you.css','desk.js','updates314.js','updates314.css','flow.js','mobile.js','reader39.js','reader39.css','highlight3151.js','highlight3151.txt','workspace.js','reading321.js','reading321.css','dsh312.js','compose396.js','webjobs.js','official311.js'):
      assert z.read('assets/'+f)==(root/'src'/'web'/f).read_bytes()
    (out/'android39.bin').write_bytes(data)
   else:

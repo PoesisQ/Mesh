@@ -1,5 +1,7 @@
 # Android 客户端
 
+手机切回前台时保留原页面，只在链路失效时重连。安卓回收应用后，Mesh 尝试按本机加密书签找回上次看的对话和位置。恢复需要来源电脑在线，不会自动发送草稿。详见[读长对话](../docs/日常使用.md#读长对话)。
+
 <a href="https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Android.apk"><img src="../docs/images/android.png" width="190" alt="公开下载码"></a>
 
 [直接下载 APK](https://github.com/PoesisQ/Mesh/releases/latest/download/Mesh-Android.apk) · [二维码图片](../docs/images/android.png) · [校验值](https://github.com/PoesisQ/Mesh/releases/latest)
@@ -11,7 +13,7 @@
 
 ## 实现
 
-- [AndroidManifest.xml](AndroidManifest.xml) 标识 `dev.meshdesk.kiwi`，版本 3.20.1 / 3201，最低 API 26，目标 API 36。使用当前系统 WebView，网络和加密能力还受实际 WebView 版本影响。
+- [AndroidManifest.xml](AndroidManifest.xml) 标识 `dev.meshdesk.kiwi`，版本 3.21.0 / 3210，最低 API 26，目标 API 36。使用当前系统 WebView，网络和加密能力还受实际 WebView 版本影响。
 - [Kiwi.java](Kiwi.java) 托管本地资源、处理返回手势和原生文件交互。[android39.js](android39.js) 在应用环境中连接这些能力。网页和应用各自保留身份。Android 使用 `appassets.androidplatform.net` 的本地资源来源，界面来自 APK。
 - [Finder.java](Finder.java) 使用 ZXing 识别相机或图片中的二维码。相机是可选能力，不影响粘贴邀请。无须为下载应用授予读取全部目录的权限。
 - [Upgrade314.java](Upgrade314.java) 读取已配置服务的签名更新信息，检查版本、摘要、包名和签名身份，通过 Android PackageInstaller 请求安装。系统可能要求你确认，遇到不同签名不要先把旧应用卸载。

@@ -138,6 +138,8 @@ class Reader:
             return True
         check(op=='page','INVALID')
         if not (self.n.root/fname(key)).exists():return dict(**self.public(r),messages=[])
+        from reading321 import paragraph
+        if q.get('part321'):return paragraph(self,(peer,key),q)
         doc=json.loads(self.v.get(fname(key)))
         check(doc['url']==r['url'] and doc['id']==key,'WRONG_WEB')
         if q.get('at'):check(q['at']==doc['at'],'STALE')
@@ -149,7 +151,7 @@ class Reader:
             if start<end and total>180000:break
             start-=1
         return dict(self.public(r),busy=doc['busy'],partial=doc['partial'],changed=doc['at'],
-                    messages=doc['messages'][start:end],earlier=start,count=len(doc['messages']))
+                    messages=paragraph(self,(peer,key),q,doc['messages'][start:end]),earlier=start,count=len(doc['messages']))
     def finish(self,p):
         t=p.get('id');x=self.jobs.get(t)
         check(x and x['sent'] and x['profile']==p['profile'] and x['until']>=now(),'STALE')

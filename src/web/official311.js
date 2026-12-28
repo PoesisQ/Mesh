@@ -8,7 +8,7 @@ function watch311(to,box){
  let alive=true;
  const ok=()=>alive&&box.isConnected&&(!to||lookup(to)?.peer?.official311);
  clean.push(()=>alive=false);
- if(to)refreshPanel=()=>{if(!ok()&&alive){alive=false;box.replaceChildren(dim('电脑离线或已关闭官网阅读。'))}};
+ if(to)refreshPanel=()=>{if(lookup(to)?.held321)return;if(!ok()&&alive){alive=false;box.replaceChildren(dim('电脑离线或已关闭官网阅读。'))}};
  return ok
 }
 async function waitWeb311(to,ticket,ok){
@@ -79,13 +79,13 @@ function shelf311(site='Gemini',preferred=device36){
    load()
  })
 }
-function readChat311(r,to='',fromCase=null){
+function readChat311(r,to='',fromCase=null,restored=false){
  panel(r.title||r.site,d=>{
    modal.classList.add('wide31');
    const box=el('section','webChat3102');d.append(box);
    const ok=watch311(to,box),feed=el('section','webFeed3102'),status=dim('正在读取…'),nav=row(),ops=row();
    let loading=false,at=0,count=0,lastRows='',older=false;
-   const refresh=btn('刷新',()=>updatePage()),earlier=btn('读取更早',()=>updatePage(true),'link');
+   const refresh=btn('刷新',()=>{older=false;lastRows='';return updatePage()}),earlier=btn('读取更早',()=>updatePage(true),'link');
    ops.append(dim(r.site+' · 官网原文'),refresh,btn('打开官网',()=>launch(r),'link'));
    const endpoint={to313:to,official315:r,url:r.url};
    const dest=targetFor3151(endpoint);
@@ -97,9 +97,13 @@ function readChat311(r,to='',fromCase=null){
    if(past&&(past.data.length||past.r.read3102))ops.append(btn('交接记录',()=>webChat3102(past),'link'));
    if(!to)ops.append(btn('移除副本',()=>ask('移除 Mesh 中的副本？','官网内容保留。刷新列表时，官网可见的标题还会出现。','移除',async()=>{await query311(to,{mode:'forget',id:r.id});close()}),'link'));
    if(fromCase)box.append(dim('找到对应的回复后，点「选这条回复」。发送前还能修改。'));
-   box.append(ops,status,nav,feed);
+   let cursor321;
+   const reader=paged321('web/'+to+'/'+r.id,feed,ok,()=>cursor321,async()=>{try{await display(cursor321)}catch(e){status.textContent=why311(e)}});
+   box.append(ops,status,nav,reader.wrap);
+   if(to&&!fromCase)rememberLayer321({row:'web',id:to,info:{id:r.id,profile:r.profile,url:r.url,title:r.title,site:r.site}});
    function message311(m){
      const item=el('article','turn311 '+m.role,el('b','',m.role==='user'?'你':r.site,messageTime316(m.at)),m.role==='user'?userMath3111(m.text):text3102(m.text));
+     item.record321=m;
      if(m.files?.length)item.append(dim(m.files.join(' · ')));
      if(m.role==='assistant'&&m.text&&fromCase)item.append(btn('选这条回复',async()=>{
        if(m.text.length<=8000)return returnPage(fromCase,[],m.text);
@@ -109,7 +113,7 @@ function readChat311(r,to='',fromCase=null){
      return item
    }
    async function display(end,checking=false){
-     const page=await query311(to,{mode:'page',id:r.id,end,at:end?at:undefined});
+     const page=await join321(part=>query311(to,{mode:'page',id:r.id,end,at:end?at:undefined,...part}),'messages');
      if(!ok())return;
      const before=feed.scrollHeight,y=feed.scrollTop,wasAtEnd=before-y-feed.clientHeight<24;
      const rows=JSON.stringify(page.messages),same=!end&&!older&&lastRows===rows;
@@ -117,13 +121,17 @@ function readChat311(r,to='',fromCase=null){
      if(!end){if(!same)feed.replaceChildren();at=page.changed;count=page.count||0;lastRows=rows;older=false}
      else older=true;
      if(!same)feed.prepend(...page.messages.map(message311));
+     if(end||!same)cursor321=page.earlier;
      nav.replaceChildren();
      if(page.earlier)nav.append(btn('查看前面的消息',async()=>{try{await display(page.earlier)}catch(e){status.textContent=why311(e)}}));
      if(r.online){earlier.textContent=page.partial?'读取更早':'检查更早消息';nav.append(earlier)}
      if(!page.messages.length)status.textContent='还没有读取过这段对话。';
      else status.textContent=[page.partial?'官网已载入 '+count+' 条':count+' 条',page.busy?'正在生成':'',new Date(page.changed*1000).toLocaleString('zh-CN')].filter(Boolean).join(' · ');
      if(checking&&count&&was===count&&!page.partial)status.textContent+=' · 本次没有读到更早消息';
-     if(!same)requestAnimationFrame(()=>{if(ok())feed.scrollTop=end||checking&&was?y+feed.scrollHeight-before:wasAtEnd?feed.scrollHeight:y});
+     if(!same){
+       feed.scrollTop=end||checking&&was?y+feed.scrollHeight-before:wasAtEnd?feed.scrollHeight:y;
+       await reader.update()
+     }
    }
    async function updatePage(deep=false,init=false){
      if(loading)return;
@@ -131,11 +139,16 @@ function readChat311(r,to='',fromCase=null){
      try{
        if(init)await display();
        if(!ok())return;
+       if(init&&restored)return;
        if(init&&!r.online){status.textContent+=' · 浏览器离线';return}
        status.textContent=deep?'正在单独载入更早消息…':'正在读取官网…';
        const {ticket}=await query311(to,{mode:'read',id:r.id,deep});
        await waitWeb311(to,ticket,ok);
-       if(ok()){r.online=true;await display(undefined,deep)}
+       if(ok()){
+        r.online=true;
+        if(older&&!deep){status.textContent='正在阅读历史 · 点刷新可查看最新消息';return}
+        await display(undefined,deep)
+       }
      }catch(e){if(ok())status.textContent=(count?'显示上次读取的副本。':'')+why311(e)}
      finally{loading=false;refresh.disabled=earlier.disabled=false}
    }

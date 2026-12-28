@@ -69,6 +69,9 @@ class Server:
             check(self.auto.wake and not who,'DESKTOP_ONLY')
             return await self.auto.wake.command(a)
         if op=='host312':return await n.dsh312.local(a)
+        if op=='quotaSettings321':
+            check(not who,'DESKTOP_ONLY')
+            return n.dsh312.usage313.ledger.configure(a)
         if op=='dsh312':
             if not who:return await n.dsh312.command(a['data'])
             check(who in n.contacts,'NO_PAIR')
@@ -125,7 +128,7 @@ class Server:
             tag=hashlib.sha256(encode(marker)).hexdigest()[:24]
             if a.get('tag')==tag:return {'unchanged':True}
             return dict(n.snapshot(),operator317=n.operator317.available(),team320=not n.teams320.damaged,resume317=pilot317.resume(n),
-                        pending312=n.dsh312.badge(),desktopVersion='3.20.1',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
+                        pending312=n.dsh312.badge(),desktopVersion='3.21.0',browserWake=bool(self.auto.wake),appearance38=n.data.get('appearance38','system'),tag=tag,deskStamp=self.stamp)
         if op=='exit':self.stop.set();return True
         if op=='book':
             key='workbook.bin'
@@ -208,6 +211,16 @@ class Server:
             return bool(n.disableAdb)
         if op=='refresh':self.task(n.discover());return True
         if op=='route':await n.set_route(a['models']);return True
+        if op=='reading321':
+            import reading321
+            data=a['data']
+            if who:
+                check(who in n.contacts,'NO_PAIR')
+                return await reading321.remote(n.contacts[who].edge,data)
+            result,refs=await reading321.fetch(n,data)
+            if refs:
+                result['refPage']=self.reader391.remember(data,refs,n.chats[data['cid']])['refPage']
+            return result
         if op=='history34':
             result=await owner34.history(n,a)
             return self.reader391.remember(a,result,n.chats.get(a.get('cid')) or n.preview or {})
@@ -385,6 +398,7 @@ class Server:
             replace_file(marker,url.encode())
             if self.installed:
                 if n.data.get('auto36',True):n.bridge.setup(True)
+                self.task(n.dsh312.usage313.monitor(n.dsh312))
                 self.task(self.upgrades.run());self.task(n.shared.daemon.monitor());self.task(n.index36.loop())
             if not no_open:webbrowser.open(url)
             print('Mesh is running. Keep this window open. Exit from the workspace.',flush=True)
