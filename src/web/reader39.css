@@ -269,6 +269,8 @@ html[data-tone=dark] .syntax3151{--kw:#d7abff;--num:#ffb681;--str:#93ddb2;--fn:#
 .syntax3151 :is(.hljs-string,.hljs-regexp,.hljs-quote,.hljs-selector-attr,.hljs-selector-pseudo){color:var(--str)}
 .syntax3151 :is(.hljs-title,.hljs-attr,.hljs-attribute,.hljs-section,.hljs-selector-id,.hljs-name){color:var(--fn)}
 .syntax3151 :is(.hljs-type,.hljs-built_in,.hljs-title.class_,.hljs-variable,.hljs-selector-class,.hljs-property){color:var(--ty)}
+.syntax3151.hdl3211 .hljs-variable{color:var(--fn)}
+.syntax3151.hdl3211 .hljs-operator{color:var(--kw)}
 .syntax3151 .hljs-comment{color:var(--note);font-style:italic}
 .syntax3151 .hljs-addition{color:var(--add)}
 .syntax3151 .hljs-deletion{color:var(--del)}

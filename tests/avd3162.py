@@ -18,7 +18,7 @@ async def run(exe):
     tid=os.environ['MESH_CHECK_THREAD']
     assert re.fullmatch('[a-z0-9-]{32,48}',tid)
     assert os.environ.get('MESH_DISPOSABLE_AVD')=='yes' and serial=='emulator-5584'
-    assert shell('getprop','ro.kernel.qemu')=='1' and '3.21.0' in shell('dumpsys','package',pkg)
+    assert shell('getprop','ro.kernel.qemu')=='1' and '3.21.1' in shell('dumpsys','package',pkg)
     shell('pm','clear',pkg)
     shell('input','keyevent','KEYCODE_WAKEUP')
     shell('wm','dismiss-keyguard')

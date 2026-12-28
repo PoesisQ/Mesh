@@ -1,5 +1,5 @@
 'use strict';
-const can311=ext=>/^(pdf|docx|pptx|xlsx|ppsx|zip|odt|ods|odp|epub|mdx|rtx|jsx|tsx|swift|kt|dart|vue|scss|java|cxx|hpp|h|c|cpp|cs|ts|rb|lua|r|php|bash|jl|diff|bat|cmd|rs|go|ipynb|tex|sql|toml|ini|srt|vtt|jsonl?|yaml|yml|sh|ps1|py|txt|log|xml|js|css|csv|tsv|flac|opus|aac|weba|wav|m4a|mp3|ogg|webm|mp4|m4v|mov|mkv|ogv|avif|gif|webp|bmp|ico|jpg|jpeg|png)$/i.test(ext);
+const can311=ext=>/^(pdf|docx|pptx|xlsx|ppsx|zip|odt|ods|odp|epub|mdx|rtx|jsx|tsx|swift|kt|dart|vue|scss|java|vhdl|vhd|v|vh|sv|svh|asm|cxx|hpp|h|c|cpp|cs|ts|rb|lua|r|php|bash|jl|diff|bat|cmd|rs|go|ipynb|tex|sql|toml|ini|srt|vtt|jsonl?|yaml|yml|sh|ps1|py|txt|log|xml|js|css|csv|tsv|flac|opus|aac|weba|wav|m4a|mp3|ogg|webm|mp4|m4v|mov|mkv|ogv|avif|gif|webp|bmp|ico|jpg|jpeg|png)$/i.test(ext);
 function pick311(){
  const pick=el('input');pick.type='file';
  pick.onchange=()=>{

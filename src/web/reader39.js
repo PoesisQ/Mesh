@@ -305,7 +305,7 @@ function codeBlocks3151(out){
    const code=pre.querySelector('code'),language=code?.className.replace(/^language-/,'')||'代码',box=el('div','code39');
    const detected=code&&colour3151(code,language==='代码'?'':language);
    const b=action39('copy','复制代码',()=>copy39(pre.textContent));
-   pre.replaceWith(box);box.append(el('div','head39',el('span','',language==='代码'&&detected?detected:language),b),pre)
+   pre.replaceWith(box);box.append(el('div','head39',el('span','',detected==='VHDL'||language==='代码'&&detected?detected:language),b),pre)
  }
 }
 function rawLinks391(text,t){
@@ -659,6 +659,45 @@ function page310(d,original,name,t,target){
  })
 }
 
+// Small HDL fragments occur often in lecture notes. Match expressions and
+// attributes even without a surrounding entity. Never auto-detect these
+// grammars in explicitly labelled text or in diagrams.
+if(window.hljs){
+ const words3211=(scope,words)=>({scope,match:new RegExp('\\b(?:'+words.split(' ').join('|')+')\\b')});
+ const line3211={scope:'comment',begin:/--/,end:/$/};
+ const op3211={scope:'operator',match:/<=|>=|:=|=>|\/=|\*\*|<>|[&+\-*\/=<>]/};
+ const name3211={scope:'variable',match:/\b[a-zA-Z_]\w*/};
+ hljs.registerLanguage('vhdl',h=>({
+  name:'VHDL',aliases:['vhd','vhdl-93','vhdl-2008','vhdl-2019'],case_insensitive:true,
+  contains:[
+   line3211,h.C_BLOCK_COMMENT_MODE,
+   {scope:'string',match:/'(?:[^'\r\n]|'')'|(?:\d*(?:[su]?[box]|d))?"(?:""|[^"\r\n])*"/},
+   {scope:'symbol',match:/'[a-z]\w*/},
+   {scope:'number',match:/\b\d[\d_]*(?:#[a-f\d_]+(?:\.[a-f\d_]+)?#|\.\d[\d_]*)?(?:e[+-]?\d[\d_]*)?\b/},
+   {scope:'variable',match:/\\[^\r\n\\]+\\/},
+   words3211('keyword','abs access after alias all and architecture array assert assume assume_guarantee attribute begin block body buffer bus case component configuration constant context cover default disconnect downto else elsif end entity exit fairness file for force function generate generic group guarded if impure in inertial inout is label library linkage literal loop map mod nand new next nor not null of on open or others out package parameter port postponed procedure process property protected pure range record register reject release rem report restrict restrict_guarantee return rol ror select sequence severity shared signal sla sll sra srl strong subtype then to transport type unaffected units until use variable view vmode vprop vunit wait when while with xnor xor'),
+   words3211('type','bit bit_vector boolean boolean_vector character integer integer_vector natural positive real real_vector string time time_vector std_logic std_logic_vector std_ulogic std_ulogic_vector signed unsigned unresolved_signed unresolved_unsigned sfixed ufixed line text severity_level delay_length ieee work std std_logic_1164 numeric_std math_real textio'),
+   words3211('built_in','rising_edge falling_edge to_integer to_unsigned to_signed to_stdlogicvector resize shift_left shift_right rotate_left rotate_right conv_integer conv_std_logic_vector conv_signed conv_unsigned std_match is_x now'),
+   words3211('literal','true false note warning error failure fs ps ns us ms sec min hr'),
+   op3211,name3211
+  ]
+ }));
+ hljs.registerLanguage('verilog',h=>({
+  name:'Verilog',aliases:['v','vh','sv','svh','systemverilog'],
+  contains:[h.C_LINE_COMMENT_MODE,h.C_BLOCK_COMMENT_MODE,h.QUOTE_STRING_MODE,
+   {scope:'meta',match:/\x60\w+/},{scope:'built_in',match:/\$\w+/},
+   {scope:'number',match:/(?:\d[\d_]*)?'[sS]?[bodhBODH][a-fA-F\d_xXzZ?]+|'[01xXzZ]|\b\d[\d_]*(?:\.\d[\d_]*)?\b/},
+   words3211('keyword','module endmodule parameter localparam assign always always_ff always_comb always_latch initial begin end posedge negedge if else for while repeat case casex casez endcase default function endfunction task endtask generate endgenerate genvar input output inout typedef enum interface endinterface package endpackage import or and nand nor xor xnor not buf'),
+   words3211('type','wire reg logic signed unsigned integer real bit time int shortint longint byte struct string'),
+   op3211,{scope:'operator',match:/[|~^!@%?]/},name3211]
+ }));
+ hljs.registerLanguage('asm',h=>({
+  name:'Assembly',case_insensitive:true,
+  contains:[{scope:'comment',begin:/;/,end:/$/},h.C_LINE_COMMENT_MODE,h.QUOTE_STRING_MODE,
+   {scope:'title',match:/\b\w+(?=:)/},words3211('keyword','load store mov move push pop in out add sub mul div adc sbc inc dec and or xor not cmp test jmp jump jz jnz jge jle jg jl je jne call ret nop halt hlt shl shr rol ror lea ldr str ldi st br beq bne'),
+   {scope:'number',match:/\b(?:0x[\da-f]+|\d[\da-f]*h|\d+)\b/},name3211]
+ }));
+}
 // Only tokens are decorated. The original text remains the source for copy and save.
 function colour3151(node,tag){
  const text=node.textContent;
@@ -668,7 +707,8 @@ function colour3151(node,tag){
    const aliases={rs:'rust',jsx:'javascript',tsx:'typescript',vue:'xml',cs:'csharp','c#':'csharp','c++':'cpp',cxx:'cpp',hpp:'cpp',h:'c',ps1:'powershell',cmd:'dos',bat:'dos',kt:'kotlin',tex:'latex',jsonl:'json',ipynb:'json',jl:'julia',mdx:'markdown',m:'matlab'};
    let lang=Object.hasOwn(aliases,k)?aliases[k]:k;
    if(!lang&&text.length<30000){
-     if(/\b(?:fn \w+\(|impl \w+|if let |let mut |use \w+::)/.test(text))lang='rust';
+     if(/\b(?:library\s+ieee\s*;|use\s+ieee\.|architecture\s+\w+\s+of\s+\w+\s+is\b|end\s+process\s*;|(?:rising|falling)_edge\s*\(|(?:signal|variable)\s+\w+\s*:\s*std_(?:u)?logic\b)/i.test(text))lang='vhdl';
+     else if(/\b(?:fn \w+\(|impl \w+|if let |let mut |use \w+::)/.test(text))lang='rust';
      else if(/(?:[{};=]|^#!|^\s*(?:import|from|def|function|SELECT|class|const|return)\s)/mi.test(text)){
        const guess=hljs.highlightAuto(text.slice(0,2500),['python','javascript','typescript','java','cpp','go','json','bash','sql','rust','css']);
        if(guess.relevance>=3)lang=guess.language
@@ -678,7 +718,9 @@ function colour3151(node,tag){
    const result=hljs.highlight(text,{language:lang,ignoreIllegals:true});
    const t=document.createElement('template');t.innerHTML=result.value.replace(/\r/g,'&#13;');
    if(t.content.textContent!==text||t.content.querySelector(':not(span)'))return;
-   node.classList.add('syntax3151');node.replaceChildren(t.content);
+   node.classList.add('syntax3151');
+   if(['VHDL','Verilog','Assembly'].includes(hljs.getLanguage(lang).name))node.classList.add('hdl3211');
+   node.replaceChildren(t.content);
    return hljs.getLanguage(lang).name
  }catch{return}
 }
